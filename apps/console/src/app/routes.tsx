@@ -320,6 +320,34 @@ export const protectedRoutes: RouteObject[] = [
         ),
         handle: back('rpt.exceptions.read', 'exceptions'),
       },
+      // F10r: the payment checks (PAY's exception queue) and a customer payment.
+      {
+        path: 'reconciliation',
+        handle: back('pay.reconciliation.read', 'reconciliation'),
+        children: [
+          {
+            index: true,
+            element: lazyScreen(() =>
+              import('../payments/PaymentScreens').then((m) => m.ReconciliationBreaksScreen),
+            ),
+            handle: back('pay.reconciliation.read', 'reconciliation'),
+          },
+          {
+            path: ':id',
+            element: lazyScreen(() =>
+              import('../payments/PaymentScreens').then((m) => m.ReconciliationBreakScreen),
+            ),
+            handle: back('pay.reconciliation.read', 'reconciliationBreak'),
+          },
+        ],
+      },
+      {
+        path: 'payments/:id',
+        element: lazyScreen(() =>
+          import('../payments/PaymentScreens').then((m) => m.PaymentScreen),
+        ),
+        handle: back('pay.payment.read', 'payment'),
+      },
       // F5c: the settings section. Display is anyone's; the business and system settings need aud.setting.read.
       {
         path: 'settings',

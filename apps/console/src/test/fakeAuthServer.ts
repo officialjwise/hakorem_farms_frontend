@@ -51,6 +51,8 @@ export const STEP_UP_OPERATIONS: ReadonlySet<string> = new Set([
   'enrolDevice',
   'revokeDevice',
   'forceCloseShift',
+  // A setting's change (x-requires-step-up), such as the unpaid-checkout rule (2.49.0).
+  'updateSetting',
 ]);
 
 /** The code the fake accepts for any user with TOTP. It is the contract's own example code. */
@@ -341,6 +343,48 @@ const OWNER_F5B_PERMISSIONS = [
  */
 const EXCEPTION_REVIEW_PERMISSIONS = ['rpt.exceptions.read', 'rpt.exceptions.review'];
 
+/**
+ * F10r, customer payments and the reconciliation breaks, as seeded: the Owner asks for and approves both a
+ * break's resolution and a payment's reversal (never their own); the Manager approves them and asks for a
+ * reversal, never a resolution; the Accountant asks for both and approves neither. Only a reader of the
+ * investor books (`cap.capital.read`: the Owner and the Accountant) sees the investor items of the exception
+ * report.
+ */
+const OWNER_PAYMENT_PERMISSIONS = [
+  'pay.payment.read',
+  'pay.payment.reverse',
+  'pay.reversal.approve',
+  'pay.reconciliation.read',
+  'pay.reconciliation.manage',
+  'pay.reconciliation.approve',
+  'cap.capital.read',
+  // 2.49.0, as seeded: the unpaid-checkout rule of the exception report is the Owner's alone.
+  'aud.setting.manage',
+  'rpt.exception_rules.manage',
+];
+const MANAGER_PAYMENT_PERMISSIONS = [
+  'pay.payment.read',
+  'pay.payment.reverse',
+  'pay.reversal.approve',
+  'pay.reconciliation.read',
+  'pay.reconciliation.approve',
+  // 2.49.0, as seeded: the reports and their files, and the settings to read (CR-062 point 2).
+  'rpt.report.read',
+  'rpt.report.export',
+  'aud.setting.read',
+];
+const ACCOUNTANT_PAYMENT_PERMISSIONS = [
+  'pay.payment.read',
+  'pay.payment.reverse',
+  'pay.reconciliation.read',
+  'pay.reconciliation.manage',
+  'cap.capital.read',
+  'rpt.exceptions.read',
+  // 2.49.0, as seeded: the reports and their files (CR-062 point 2).
+  'rpt.report.read',
+  'rpt.report.export',
+];
+
 /** What the owner holds for the F5c settings section: the business profile and the system settings. */
 const OWNER_F5C_PERMISSIONS = ['aud.setting.read'];
 
@@ -528,6 +572,7 @@ const ACCOUNTANT_PERMISSIONS = [
   'whl.standing_order.read',
   'pay.receivable.read',
   'whl.bad_debt.write_off',
+  ...ACCOUNTANT_PAYMENT_PERMISSIONS,
 ];
 
 /**
@@ -596,6 +641,7 @@ export const FAKE_USERS: Record<string, FakeUser> = {
       ...MANAGER_TILL_PERMISSIONS,
       ...DISPATCH_PERMISSIONS,
       ...EXCEPTION_REVIEW_PERMISSIONS,
+      ...OWNER_PAYMENT_PERMISSIONS,
       // 2.18.0, as seeded: the Owner asks for a bad debt write-off and approves another person's.
       'whl.bad_debt.write_off',
       'whl.bad_debt.approve',
@@ -610,7 +656,12 @@ export const FAKE_USERS: Record<string, FakeUser> = {
     mustChangePassword: false,
     roleCode: 'MANAGER',
     roleName: 'Manager',
-    permissions: [...MANAGER_PERMISSIONS, ...DISPATCH_PERMISSIONS, ...EXCEPTION_REVIEW_PERMISSIONS],
+    permissions: [
+      ...MANAGER_PERMISSIONS,
+      ...DISPATCH_PERMISSIONS,
+      ...EXCEPTION_REVIEW_PERMISSIONS,
+      ...MANAGER_PAYMENT_PERMISSIONS,
+    ],
   },
   'adwoa.darko@hakoremfarms.com': {
     id: '019a7a86-ac02-78a8-ade0-935170bb0c2f',

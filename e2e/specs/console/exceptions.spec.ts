@@ -1,5 +1,6 @@
 import { expect, test } from '../../support/test';
 import {
+  confirmStepUp,
   expectNoAxeViolations,
   expectNoHorizontalScroll,
   signIn,
@@ -98,6 +99,7 @@ test('a day with nothing raised says so in words', async ({ page, api }) => {
   api.rewrite('getDailyExceptionReport', (body) => ({
     ...(body as Body),
     counts: [],
+    countLines: [],
     items: [],
   }));
   await signInWithTotp(page, USERS.owner, '/exceptions');
@@ -128,6 +130,108 @@ test('an item that names the reader is not offered to them: someone else reviews
   );
   await expect(mine.getByRole('button', { name: /^Mark reviewed/ })).toHaveCount(0);
   await expectNoAxeViolations(page);
+});
+
+test('the header shows only what nobody reviewed, each item with its source; counted controls read as a count', async ({
+  page,
+  api,
+}) => {
+  api.rewrite('listExceptions', (body) => {
+    const page = body as Body & { data: Body[] };
+    return { ...page, data: page.data.filter((item) => item['review'] === null) };
+  });
+  await signInWithTotp(page, USERS.owner, '/exceptions');
+  const list = page.getByRole('list', { name: 'Exceptions, urgent first' });
+  const voided = list.getByRole('listitem').filter({ hasText: 'Sale voided' });
+  await expect(voided).toContainText('Void approved');
+  // 2.52.0: the till sales that sent no receipt token are one count per branch, never a list of sales.
+  const counted = page.getByRole('region', { name: 'Counted controls by branch' });
+  await expect(counted).toContainText('5 till sales sent no receipt token');
+  await expect(counted).toContainText('Threat model case 60');
+  // The Owner reads the investor books, so nothing is said to be left out.
+  await expect(page.getByText(/investor books .* are left out for you/)).toHaveCount(0);
+
+  const asked = page.waitForRequest((r) => r.url().includes('/exceptions?'));
+  await page.getByRole('combobox', { name: 'Show' }).click();
+  await page.getByRole('option', { name: 'Not reviewed yet' }).click();
+  const query = new URL((await asked).url()).searchParams;
+  expect(query.get('reviewed')).toBe('false');
+  expect(query.get('date')).not.toBeNull();
+  await expect(page.getByText('Only the items nobody has marked reviewed yet')).toBeVisible();
+  await expect(list.getByRole('listitem').filter({ hasText: 'Sale voided' })).toHaveCount(0);
+  await expect(list.getByRole('listitem').first()).toContainText('Not reviewed');
+  // The counted controls are not items, so the filter leaves them as they are.
+  await expect(counted).toContainText('5 till sales sent no receipt token');
+  await expectNoAxeViolations(page);
+  await expectNoHorizontalScroll(page);
+});
+
+test('the Manager is told the investor items are left out, as the server leaves them out', async ({
+  page,
+}) => {
+  await signInWithTotp(page, USERS.manager, '/exceptions');
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Daily exception report' }),
+  ).toBeVisible();
+  await expect(
+    page.getByText(/Items about the investor books .* are left out for you/),
+  ).toBeVisible();
+  await expectNoAxeViolations(page);
+});
+
+test('an item someone else reviewed first: the refusal stays in words', async ({ page, api }) => {
+  api.refuse('reviewException', 409, 'ALREADY_REVIEWED', 'Already reviewed.');
+  await signInWithTotp(page, USERS.owner, '/exceptions');
+  const conflict = page
+    .getByRole('list', { name: 'Exceptions, urgent first' })
+    .getByRole('listitem')
+    .filter({ hasText: 'Goat G-0171 sold offline at till T2' });
+  await conflict.getByRole('button', { name: /^Mark reviewed/ }).click();
+  const dialog = page.getByRole('dialog', { name: 'Mark this exception reviewed' });
+  await dialog.getByLabel(/What you found or did/).fill('Checked with Nana.');
+  await dialog.getByRole('button', { name: 'Mark reviewed' }).click();
+  await expect(
+    dialog.getByRole('alert').filter({ hasText: 'The review was not saved' }),
+  ).toContainText('Someone has already marked this exception reviewed. Their note stands.');
+  await expectNoAxeViolations(page);
+});
+
+test('the Owner changes when unpaid checkouts are raised, with an authenticator code; the Manager reads it', async ({
+  page,
+  api,
+}) => {
+  await signInWithTotp(page, USERS.owner, '/exceptions');
+  const rule = page.locator('[aria-labelledby="checkout-holding-title"]');
+  await expect(rule).toContainText('The default applies: it has never been changed.');
+  await rule.getByRole('button', { name: 'Change the rule' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Change when unpaid checkouts are raised' });
+  await dialog.getByLabel(/^Unpaid checkouts/).fill('0');
+  await dialog.getByRole('button', { name: 'Save the rule' }).click();
+  await expect(dialog).toContainText('Enter a whole number, 1 or more.');
+  await dialog.getByLabel(/^Unpaid checkouts/).fill('5');
+  await expectNoAxeViolations(page);
+  const sent = page.waitForRequest(
+    (r) =>
+      r.method() === 'PUT' &&
+      r.url().endsWith('/admin/settings/rpt.checkout_holding.unpaid_checkouts'),
+  );
+  await dialog.getByRole('button', { name: 'Save the rule' }).click();
+  await confirmStepUp(page);
+  const request = await sent;
+  expect(request.postDataJSON()).toEqual({ value: 5, version: 0 });
+  await expect(dialog).toBeHidden();
+  // A good outcome is a polite status, not an alert.
+  await expect(rule.getByRole('status')).toContainText('Saved: raised at 5 unpaid checkouts');
+  expect(api.log.filter((e) => e.operationId === 'updateSetting').at(-1)?.outcome).toBe('prism');
+  await expectNoAxeViolations(page);
+  await expectNoHorizontalScroll(page);
+});
+
+test('the Manager reads the unpaid-checkout rule and cannot change it', async ({ page }) => {
+  await signInWithTotp(page, USERS.manager, '/exceptions');
+  const rule = page.locator('[aria-labelledby="checkout-holding-title"]');
+  await expect(rule).toContainText('Only the Owner changes it.');
+  await expect(rule.getByRole('button', { name: 'Change the rule' })).toHaveCount(0);
 });
 
 test('a cashier sees the permission-denied state, not a broken page', async ({ page }) => {

@@ -12,6 +12,18 @@
   "empty": "Nothing went wrong on this day",
   "emptyBody": "No control raised anything for this day and branch.",
   "generated": "Report made {{when}}",
+  "investorHidden": "Items about the investor books (capital, distributions, an investor's payout details, loans and grants) are left out for you. Only a reader of the investor books sees them.",
+  "filter": {
+    "label": "Show",
+    "any": "Every item",
+    "notReviewed": "Not reviewed yet",
+    "reviewed": "Reviewed",
+    "showingNotReviewed": "Only the items nobody has marked reviewed yet, urgent first.",
+    "showingReviewed": "Only the items someone has marked reviewed, urgent first.",
+    "noneNotReviewed": "Every item on this day has been reviewed",
+    "noneReviewed": "Nobody has marked an item on this day reviewed yet",
+    "pages": "Pages of exceptions"
+  },
   "items": {
     "title": "What went wrong",
     "description": "Urgent first, then what to review, then what is for information. Within each, what nobody has reviewed comes first.",
@@ -37,7 +49,12 @@
     "noRecord": "No record is attached",
     "abuseCases_one": "Threat model case {{cases}}",
     "abuseCases_other": "Threat model cases {{cases}}",
-    "companyWide": "Company-wide"
+    "companyWide": "Company-wide",
+    "source": "Source",
+    "noSource": "No finer source",
+    "openBreak": "Open the payment check",
+    "threshold_one": "Judged against the rule in force then: {{count}} unpaid checkout from one address in a day.",
+    "threshold_other": "Judged against the rule in force then: {{count}} unpaid checkouts from one address in a day."
   },
   "review": {
     "reviewed": "Reviewed",
@@ -183,12 +200,67 @@
   "unknownDoc": "record",
   "countLines": {
     "title": "What was counted, not listed",
-    "description": "Controls the report counts per branch rather than listing each one, with the API's words.",
+    "description": "Controls the report counts per branch rather than listing each one. The count and its words are the API’s.",
     "table": "Counted controls by branch",
-    "control": "Control",
+    "control": "What was counted",
     "summary": "What it means",
-    "code": {
-      "TILL_SALES_WITHOUT_RECEIPT_TOKEN": "Till sales with no receipt link"
-    }
+    "counted": {
+      "TILL_SALES_WITHOUT_RECEIPT_TOKEN_one": "{{count}} till sale sent no receipt token",
+      "TILL_SALES_WITHOUT_RECEIPT_TOKEN_other": "{{count}} till sales sent no receipt token"
+    },
+    "unknown": "{{code}}: {{count}}"
+  },
+  "source": {
+    "VOID_REQUESTED": "Void asked for",
+    "VOIDED": "Void approved",
+    "OVERRIDE_REQUESTED": "Price override asked for",
+    "DEATH": "Death",
+    "SERIAL_CONFLICT": "The same animal sold twice",
+    "HAND_IN_SHORT": "Hand-in short",
+    "BULK": "Bulk export",
+    "GRANT_GRANTED": "Role granted",
+    "TILL_PIN_LOCKED": "Till PIN locked after five wrong tries",
+    "TILL_PIN_REPORT_REJECTED": "Till PIN report refused",
+    "LOCKED_CASHIER_SIGNED_OUT": "Locked cashier signed out by a supervisor",
+    "OFFLINE_LATE_CASH": "Offline cash recorded late",
+    "UNWITNESSED_CASH_DROP": "Cash drop with no witness",
+    "WITNESSED_CASH_DROP": "Cash drop with a witness",
+    "SHIFT_FORCE_CLOSED": "Shift force-closed",
+    "UNMATCHED_PAYMENT": "Money with no payment of ours",
+    "UNVERIFIED_PAYMENT": "Mobile money taken offline, not yet confirmed",
+    "SETTLEMENT_AMOUNT_DIFFERS": "Settlement amount differs",
+    "SETTLEMENT_NOT_FOUND": "Settled, but no payment of ours",
+    "BANK_LINE_UNMATCHED": "Bank line not matched",
+    "LEDGER_CASH_DIFFERS": "Ledger cash differs",
+    "REFUND_FAILED": "Refund failed",
+    "PROVIDER_AMOUNT_DIFFERS": "Provider amount differs",
+    "PROVIDER_REFERENCE_UNKNOWN": "Provider reference not ours",
+    "PROVIDER_PAYMENT_MISSING": "Payment missing at the provider",
+    "PROVIDER_PAID_AFTER_FAILURE": "Paid at the provider after it failed here",
+    "PROVIDER_DISPUTE_OPENED": "Customer opened a dispute",
+    "WEBHOOK_UNKNOWN_ORDER": "Payment message for an unknown order"
+  },
+  "rule": {
+    "title": "When unpaid checkouts are raised",
+    "loading": "Loading the rule",
+    "unread": "The rule could not be read just now.",
+    "default": "The default applies: it has never been changed.",
+    "value_one": "Raised when one address lets {{count}} checkout end unpaid in a day, with none paid.",
+    "value_other": "Raised when one address lets {{count}} checkouts end unpaid in a day, with none paid.",
+    "changedBy": "Last changed by {{name}},",
+    "about": "Each checkout is judged by the rule in force when it ended, so a change never rewrites an earlier day. Only the Owner changes it.",
+    "change": "Change the rule",
+    "dialogTitle": "Change when unpaid checkouts are raised",
+    "dialogBody": "How many checkouts one address may let end unpaid in a day, with none paid, before the report raises it. You will be asked for your authenticator code.",
+    "field": "Unpaid checkouts",
+    "fieldHint": "A whole number, 1 or more.",
+    "wholeFromOne": "Enter a whole number, 1 or more.",
+    "save": "Save the rule",
+    "saving": "Saving the rule",
+    "notSaved": "The rule was not changed",
+    "denied": "Only the Owner changes this rule",
+    "saved_one": "Saved: raised at {{count}} unpaid checkout",
+    "saved_other": "Saved: raised at {{count}} unpaid checkouts",
+    "savedBody": "It applies to checkouts that end from now on."
   }
 }

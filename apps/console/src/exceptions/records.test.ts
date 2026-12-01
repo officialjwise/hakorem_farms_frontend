@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { byUrgency, recordPath } from './records';
+import { breakPath, byUrgency, recordPath } from './records';
 
 describe('the exception report orders items, and finds each record its screen', () => {
   const item = (id: string, severity: string, raisedAt: string, reviewed = false) => ({
@@ -37,5 +37,16 @@ describe('the exception report orders items, and finds each record its screen', 
     expect(recordPath('DRIVER_CASH_RECONCILIATION', 'abc')).toBeNull();
     expect(recordPath('constructor', 'abc')).toBeNull();
     expect(recordPath('QUOTE', 'a/b')).toBe('/quotes/a%2Fb');
+    expect(recordPath('PAYMENT', 'abc')).toBe('/payments/abc');
+  });
+
+  it('opens the payment check an item names, and nothing when it names none', () => {
+    expect(breakPath({ breakId: 'b1', sourceView: 'pay.pub_reconciliation_break' })).toBe(
+      '/reconciliation/b1',
+    );
+    expect(breakPath({ breakId: 'a/b' })).toBe('/reconciliation/a%2Fb');
+    expect(breakPath({ sourceEvent: null })).toBeNull();
+    expect(breakPath({ breakId: 42 })).toBeNull();
+    expect(breakPath({ breakId: '' })).toBeNull();
   });
 });

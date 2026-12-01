@@ -389,5 +389,177 @@
     "failed": "The receipt link was not revoked",
     "denied": "You cannot revoke this receipt link",
     "noLink": "This sale holds no receipt link: it was sold online, its link was refused, or it has not reached the server from the till."
+  },
+  "breaks": {
+    "title": "Payment checks",
+    "description": "Money our records and the provider’s or the bank’s do not agree on. Each stays open until a second person approves how it was settled.",
+    "loading": "Loading the payment checks",
+    "loadingOne": "Loading the payment check",
+    "empty": "No payment checks",
+    "emptyOpen": "No open payment checks",
+    "emptyBody": "Nothing here matches these filters.",
+    "error": "The payment checks could not be loaded",
+    "errorOne": "The payment check could not be loaded",
+    "denied": "You do not have access to the payment checks",
+    "notFound": "This payment check does not exist, or is at a branch you cannot read",
+    "pages": "Pages of payment checks",
+    "back": "Back to the payment checks",
+    "noAmount": "No amount",
+    "noPayment": "No payment of ours",
+    "noRecord": "No record is attached",
+    "openPayment": "Open the payment",
+    "thisPayment": "this payment",
+    "someone": "someone",
+    "note": "Note",
+    "resolved": "Resolved",
+    "resolvedBy": "Resolved, approved by {{name}},",
+    "asking": "Sending for approval",
+    "notAsked": "The request was not sent",
+    "deniedResolve": "You cannot ask for a payment check to be resolved",
+    "columns": {
+      "check": "Check",
+      "status": "Status",
+      "raised": "Raised",
+      "amount": "Amount"
+    },
+    "filters": {
+      "status": "Status",
+      "anyStatus": "Open or resolved",
+      "kind": "Kind",
+      "anyKind": "Every kind"
+    },
+    "fields": {
+      "check": "Check",
+      "amount": "Amount",
+      "branch": "Branch",
+      "raised": "Raised",
+      "payment": "Payment",
+      "record": "Record"
+    },
+    "status": {
+      "OPEN": "Open",
+      "RESOLVED": "Resolved"
+    },
+    "kind": {
+      "UNMATCHED_PAYMENT": "Money with no payment of ours",
+      "UNVERIFIED_PAYMENT": "Mobile money not yet confirmed",
+      "SETTLEMENT_AMOUNT_DIFFERS": "Settlement amount differs",
+      "SETTLEMENT_NOT_FOUND": "Settled, but no payment of ours",
+      "BANK_LINE_UNMATCHED": "Bank line not matched",
+      "LEDGER_CASH_DIFFERS": "Ledger cash differs",
+      "REFUND_FAILED": "Refund failed",
+      "PROVIDER_AMOUNT_DIFFERS": "Provider amount differs",
+      "PROVIDER_REFERENCE_UNKNOWN": "Provider reference not ours",
+      "PROVIDER_PAYMENT_MISSING": "Payment missing at the provider",
+      "PROVIDER_PAID_AFTER_FAILURE": "Paid at the provider after it failed here",
+      "PROVIDER_DISPUTE_OPENED": "Customer opened a dispute",
+      "WEBHOOK_UNKNOWN_ORDER": "Payment message for an unknown order"
+    },
+    "about": {
+      "UNVERIFIED_PAYMENT": "A till took this mobile money while offline, so the provider has not confirmed it. Check the wallet. If the money is there, confirm it. If it never arrived, say so, and the sale is owed again.",
+      "SETTLEMENT_NOT_FOUND": "The provider settled money we have no payment for. Find whose it is, or hold it in suspense until someone does.",
+      "BANK_LINE_UNMATCHED": "Money reached the bank that no payment of ours matches. Find whose it is, or hold it in suspense until someone does."
+    },
+    "docType": {
+      "PAYMENT": "Payment",
+      "SETTLEMENT_REPORT": "Settlement report",
+      "BANK_STATEMENT": "Bank statement",
+      "REFUND": "Refund",
+      "SALES_ORDER": "Sale",
+      "RECEIPT": "Receipt",
+      "SHIFT": "Till shift"
+    },
+    "actions": {
+      "title": "Settle this check",
+      "verify": "Confirm the money arrived",
+      "resolve": "Mark resolved",
+      "suspense": "Hold the money in suspense",
+      "cannot": "Only the Owner or the Accountant asks for a payment check to be settled. A different Owner or Manager approves it.",
+      "bounced": "The payment was marked not received, so this check is closed with a note alone."
+    },
+    "confirm": {
+      "verifyTitle": "Confirm the mobile money arrived",
+      "verifyBody": "Say how you know: the wallet statement line, its date and reference. Once approved, the money moves from mobile money awaiting confirmation to the mobile money wallets, once.",
+      "resolveTitle": "Mark this payment check resolved",
+      "resolveBody": "Say what was corrected and where. Nothing is posted: the correction was made through its own screen.",
+      "suspenseTitle": "Hold this money in suspense",
+      "suspenseBody": "Once approved, the money is held in the suspense account until someone finds whose it is.",
+      "approval": "Nothing changes until a different Owner or Manager approves it with their code. It cannot be you.",
+      "evidence": "How you know the money arrived",
+      "evidenceHint": "For example: MTN wallet statement, 13 November, reference 7731049912.",
+      "note": "What was done",
+      "noteHint": "The note stays on the check with the approver’s name."
+    },
+    "waiting": {
+      "verify": "Confirming the money waits for approval",
+      "resolve": "Resolving this check waits for approval",
+      "suspense": "Holding the money in suspense waits for approval",
+      "reverse": "Marking the mobile money not received waits for approval",
+      "body": "Nothing has changed yet. A different Owner or Manager decides it in Approvals.",
+      "open": "Open the approval request"
+    }
+  },
+  "customerPayment": {
+    "loading": "Loading the payment",
+    "error": "The payment could not be loaded",
+    "denied": "You do not have access to payments",
+    "notFound": "This payment does not exist, or is at a branch you cannot read",
+    "unnumbered": "Payment with no number yet",
+    "walkIn": "Walk-in customer",
+    "openOrder": "Open the sale",
+    "openDocument": "Open the document",
+    "openReversed": "Open the payment it reverses",
+    "notCleared": "Not cleared",
+    "allocations": "What this payment pays",
+    "unverifiedTitle": "Mobile money not yet confirmed",
+    "unverifiedBody": "A till took this mobile money while offline, and the provider has not confirmed it. If the money never reached the wallet, mark it not received.",
+    "status": {
+      "PENDING": "Pending",
+      "CLEARED": "Cleared",
+      "FAILED": "Failed",
+      "REVERSED": "Reversed"
+    },
+    "verification": {
+      "NOT_REQUIRED": "Not needed for this method",
+      "PROVIDER_CALLBACK": "Confirmed by the provider",
+      "PROVIDER_LOOKUP": "Confirmed by asking the provider",
+      "UNVERIFIED": "Not confirmed yet"
+    },
+    "direction": {
+      "APPLY": "Paid on",
+      "UNAPPLY": "Taken back off"
+    },
+    "columns": {
+      "document": "Document",
+      "direction": "How",
+      "amount": "Amount"
+    },
+    "fields": {
+      "payment": "Payment",
+      "amount": "Amount",
+      "method": "Method",
+      "verification": "Confirmed",
+      "provider": "Provider and reference",
+      "payer": "Payer’s phone",
+      "customer": "Customer",
+      "order": "Sale",
+      "received": "Received",
+      "cleared": "Cleared",
+      "allocated": "Paid on documents",
+      "unallocated": "Not yet paid on a document",
+      "refunded": "Refunded",
+      "failure": "Why it failed",
+      "reverses": "Reverses"
+    },
+    "notReceived": "Mobile money not received",
+    "notReceivedTitle": "Mark {{payment}} not received",
+    "notReceivedBody": "Only when the money never reached the wallet. Once approved, the payment fails and the sale is owed again. A tender the provider already confirmed cannot be marked this way.",
+    "notReceivedApproval": "Nothing changes until a different Owner or Manager approves it with their code. It cannot be you.",
+    "notReceivedNote": "How you know it never arrived",
+    "notReceivedNoteHint": "For example: not on the MTN wallet statement for 13 to 15 November; the customer was called.",
+    "notReceivedSubmit": "Send for approval",
+    "reversing": "Sending for approval",
+    "notReversed": "The payment was not marked not received",
+    "deniedReverse": "You cannot reverse a payment"
   }
 }
