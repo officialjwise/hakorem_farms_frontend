@@ -51,6 +51,8 @@ export const STEP_UP_OPERATIONS: ReadonlySet<string> = new Set([
   'enrolDevice',
   'revokeDevice',
   'forceCloseShift',
+  // A setting's change (x-requires-step-up), such as the unpaid-checkout rule (2.49.0).
+  'updateSetting',
 ]);
 
 /** The code the fake accepts for any user with TOTP. It is the contract's own example code. */
