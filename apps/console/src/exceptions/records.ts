@@ -1,6 +1,6 @@
 /**
  * Where the record behind an exception opens in the back office, by the `DocumentRef.docType` the API names.
- * A type with no screen here yet (a payment, a till shift, a role grant) gets no link: the report names it
+ * A type with no screen here yet (a till shift, a role grant) gets no link: the report names it
  * in words with its number instead, so nothing points at a page that does not exist.
  */
 const ROUTES: Readonly<Record<string, (id: string) => string>> = {
@@ -21,12 +21,22 @@ const ROUTES: Readonly<Record<string, (id: string) => string>> = {
   SUPPLIER_PAYMENT: (id) => `/supplier-payments/${id}`,
   CUSTOMER_STATEMENT: (id) => `/statements/${id}`,
   PRICE_LIST_VERSION: (id) => `/price-list-versions/${id}`,
+  PAYMENT: (id) => `/payments/${id}`,
 };
 
 /** The back office path of a record, or null when it has no screen yet. */
 export function recordPath(docType: string, id: string): string | null {
   const route = Object.prototype.hasOwnProperty.call(ROUTES, docType) ? ROUTES[docType] : undefined;
   return route === undefined ? null : route(encodeURIComponent(id));
+}
+
+/**
+ * The payment check behind an item the reconciliation breaks raised (`details.breakId`, read from the
+ * published view `pay.pub_reconciliation_break`), or null when the item names none.
+ */
+export function breakPath(details: Readonly<Record<string, unknown>>): string | null {
+  const id = details['breakId'];
+  return typeof id === 'string' && id !== '' ? `/reconciliation/${encodeURIComponent(id)}` : null;
 }
 
 const SEVERITY_RANK: Readonly<Record<string, number>> = { URGENT: 0, REVIEW: 1, INFO: 2 };

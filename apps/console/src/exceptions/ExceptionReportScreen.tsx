@@ -11,6 +11,7 @@ import {
   ExportMenu,
   Field,
   MoneyDisplay,
+  Pagination,
   QueryBoundary,
   StatusBadge,
   Table,
@@ -34,9 +35,12 @@ import { useIntentKey } from '../lib/queries';
 import { ReasonDialog } from '../lib/ReasonDialog';
 import { PageHeader } from '../lib/ScreenHeader';
 import { useStateLabels } from '../lib/states';
+import { useCursorPages } from '../lib/useCursorPages';
 import { useStatementExport } from '../reports/exporting';
 import { accraToday } from '../reports/period';
-import { byUrgency, recordPath } from './records';
+import { ANY, FilterSelect } from '../stock/filters';
+import { CheckoutHoldingRule } from './CheckoutHoldingRule';
+import { breakPath, byUrgency, recordPath } from './records';
 
 type Schemas = components['schemas'];
 type Report = Schemas['DailyExceptionReport'];
@@ -70,6 +74,18 @@ function useKindName() {
 }
 
 /**
+ * The source's own finer kind (`ExceptionItem.sourceKind`, 2.48.0) in words. The contract keeps it open
+ * ("and so on"), so one this build does not know yet shows its code, as a kind does.
+ */
+function useSourceName() {
+  const { t } = useTranslation('exceptions');
+  return (source: string) => t(`source.${source}` as 'source.VOIDED', { defaultValue: source });
+}
+
+/** The header's "Show" filter: every item, or only those nobody or somebody has reviewed (CR-059 point 3). */
+type ReviewedFilter = typeof ANY | 'false' | 'true';
+
+/**
  * The daily exception report (FR-RPT, the threat model's detection side): for one business day and the
  * header's branch, every item a control raised, urgent first, each with its severity, branch, who and when,
  * the amount and a link to the record behind it; what each control raised; and who did what how often
@@ -79,7 +95,9 @@ function useKindName() {
 export function ExceptionReportScreen() {
   const { t } = useTranslation(['exceptions', 'common']);
   const scope = useBranchScope();
+  const auth = useAuth();
   const [day, setDay] = useState<DateString>(accraToday());
+  const [reviewed, setReviewed] = useState<ReviewedFilter>(ANY);
   const report = useApiQuery('getDailyExceptionReport', { query: { date: day, ...scope.query } });
   // The report as a file, once runReport lists its code (CR-062).
   const exporting = useStatementExport('DAILY_EXCEPTIONS', { date: day, ...scope.query });
@@ -110,26 +128,52 @@ export function ExceptionReportScreen() {
             {t('today')}
           </Button>
         )}
+        <FilterSelect
+          label={t('filter.label')}
+          anyLabel={t('filter.any')}
+          value={reviewed}
+          onChange={(next) => setReviewed(next as ReviewedFilter)}
+          options={[
+            { value: 'false', label: t('filter.notReviewed') },
+            { value: 'true', label: t('filter.reviewed') },
+          ]}
+        />
         {exporting.items.length === 0 ? null : (
           <ExportMenu label={t('export')} items={exporting.items} />
         )}
       </div>
       {exporting.status}
+      {/* The server leaves the investor books' items out for a reader without cap.capital.read (2.48.0). */}
+      {auth.can('cap.capital.read') ? null : (
+        <p className="text-sm text-fg-muted" data-slot="investor-items-hidden">
+          {t('investorHidden')}
+        </p>
+      )}
       <QueryBoundary
         query={report}
         labels={labels}
-        isEmpty={(r) => r.items.length === 0 && r.counts.length === 0}
+        isEmpty={(r) =>
+          r.items.length === 0 && r.counts.length === 0 && (r.countLines ?? []).length === 0
+        }
       >
-        {(r) => <ReportBody report={r} />}
+        {(r) => <ReportBody report={r} day={day} reviewed={reviewed} key={`${day}-${reviewed}`} />}
       </QueryBoundary>
+      <CheckoutHoldingRule />
     </section>
   );
 }
 
-function ReportBody({ report }: { report: Report }) {
+function ReportBody({
+  report,
+  day,
+  reviewed,
+}: {
+  report: Report;
+  day: DateString;
+  reviewed: ReviewedFilter;
+}) {
   const { t } = useTranslation(['exceptions', 'common']);
   const auth = useAuth();
-  const items = byUrgency(report.items, (item) => item.review !== null);
   return (
     <div className="grid gap-6">
       {!auth.can('rpt.exceptions.review') ? (
@@ -140,22 +184,20 @@ function ReportBody({ report }: { report: Report }) {
           <h2 id="exceptions-items" className="text-lg font-semibold">
             {t('items.title')}
           </h2>
-          <p className="text-sm text-fg-muted">{t('items.description')}</p>
+          <p className="text-sm text-fg-muted">
+            {reviewed === ANY
+              ? t('items.description')
+              : t(reviewed === 'true' ? 'filter.showingReviewed' : 'filter.showingNotReviewed')}
+          </p>
         </div>
-        {items.length === 0 ? (
-          <p className="text-sm text-fg-muted">{t('emptyBody')}</p>
+        {reviewed === ANY ? (
+          <ItemList items={report.items} />
         ) : (
-          <ol aria-label={t('items.region')} className="grid gap-3">
-            {items.map((item) => (
-              <li key={item.id}>
-                <ExceptionCard item={item} />
-              </li>
-            ))}
-          </ol>
+          <FilteredItems day={day} reviewed={reviewed} />
         )}
       </section>
-      <Counts report={report} />
       <CountLines lines={report.countLines ?? []} />
+      <Counts report={report} />
       <Patterns report={report} />
       <p className="text-control-sm text-fg-muted">
         {t('generated', { when: formatDateTime(report.generatedAt) })}
@@ -164,11 +206,84 @@ function ReportBody({ report }: { report: Report }) {
   );
 }
 
+/** The items in the report's order: urgent first, then what nobody reviewed, then the newest. */
+function ItemList({ items }: { items: readonly Item[] }) {
+  const { t } = useTranslation(['exceptions', 'common']);
+  const ordered = byUrgency(items, (item) => item.review !== null);
+  if (ordered.length === 0) return <p className="text-sm text-fg-muted">{t('emptyBody')}</p>;
+  return (
+    <ol aria-label={t('items.region')} className="grid gap-3">
+      {ordered.map((item) => (
+        <li key={item.id}>
+          <ExceptionCard item={item} />
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/**
+ * The day's items filtered by whether anyone has reviewed them, from `listExceptions` (`reviewed`, CR-059
+ * point 3): the server filters, a page at a time; each page is shown in the report's order.
+ */
+function FilteredItems({ day, reviewed }: { day: DateString; reviewed: 'true' | 'false' }) {
+  const { t } = useTranslation(['exceptions', 'common']);
+  const scope = useBranchScope();
+  const pages = useCursorPages();
+  const listed = useApiQuery('listExceptions', {
+    query: {
+      date: day,
+      reviewed,
+      limit: 100,
+      ...scope.query,
+      ...(pages.cursor === undefined ? {} : { cursor: pages.cursor }),
+    },
+  });
+  const labels = useStateLabels({
+    loading: t('loading'),
+    emptyTitle: t(reviewed === 'true' ? 'filter.noneReviewed' : 'filter.noneNotReviewed'),
+    errorTitle: t('error'),
+    deniedTitle: t('denied'),
+    deniedDescription: t('deniedBody'),
+  });
+  return (
+    <QueryBoundary query={listed} labels={labels} isEmpty={(page) => page.data.length === 0}>
+      {(page) => (
+        <div className="grid gap-3">
+          <ItemList items={page.data} />
+          {pages.hasPrevious || page.page.hasMore ? (
+            <Pagination
+              label={t('filter.pages')}
+              hasPrevious={pages.hasPrevious}
+              hasNext={page.page.hasMore && page.page.nextCursor !== null}
+              onPrevious={pages.previous}
+              onNext={() => {
+                if (page.page.nextCursor !== null) pages.next(page.page.nextCursor);
+              }}
+              previousLabel={t('common:pagination.previous')}
+              nextLabel={t('common:pagination.next')}
+              summary={t('common:pagination.page', { page: pages.page })}
+              page={pages.page}
+              reached={pages.reached}
+              onGoTo={pages.goTo}
+              goToLabel={t('common:pagination.goTo')}
+              pageLabel={(n) => t('common:pagination.pageButton', { page: n })}
+            />
+          ) : null}
+        </div>
+      )}
+    </QueryBoundary>
+  );
+}
+
 function ExceptionCard({ item }: { item: Item }) {
   const { t } = useTranslation(['exceptions', 'common']);
   const kindName = useKindName();
+  const sourceName = useSourceName();
+  const auth = useAuth();
   const scope = useBranchScope();
   const review = item.review;
+  const breakLink = auth.can('pay.reconciliation.read') ? breakPath(item.details) : null;
   const branch = scope.branches.find((b) => b.id === item.branchId);
   const titleId = `exception-${item.id}`;
   return (
@@ -218,13 +333,34 @@ function ExceptionCard({ item }: { item: Item }) {
               )}
             </dd>
           </div>
-          <div className="grid gap-0.5 sm:col-span-2 lg:col-span-4">
+          <div className="grid gap-0.5 sm:col-span-2">
+            <dt className="text-fg-muted">{t('item.source')}</dt>
+            <dd data-slot="exception-source">
+              {item.sourceKind === null ? (
+                <span className="text-fg-muted">{t('item.noSource')}</span>
+              ) : (
+                sourceName(item.sourceKind)
+              )}
+            </dd>
+          </div>
+          <div className="grid gap-0.5 sm:col-span-2">
             <dt className="text-fg-muted">{t('item.record')}</dt>
-            <dd>
+            {/* Two links one above the other: 8 px apart, so each keeps a 24 px target (WCAG 2.5.8). */}
+            <dd className="grid justify-items-start gap-2">
               <RecordLink document={item.subjectDocument} />
+              {breakLink === null ? null : (
+                <Link to={breakLink} className="text-accent-text underline">
+                  {t('item.openBreak')}
+                </Link>
+              )}
             </dd>
           </div>
         </dl>
+        {item.kind === 'CHECKOUT_HOLDING' && typeof item.details['threshold'] === 'number' ? (
+          <p className="text-sm text-fg-muted">
+            {t('item.threshold', { count: item.details['threshold'] })}
+          </p>
+        ) : null}
         {item.abuseCases.length === 0 ? null : (
           <p className="text-control-sm text-fg-muted">
             {t('item.abuseCases', {
@@ -378,13 +514,20 @@ function Counts({ report }: { report: Report }) {
 }
 
 /**
- * The controls the report counts rather than lists (2.52.0): one line per branch, the API's count and its
- * words. Today the only one is the till sales whose till sent no receipt token, so no receipt text went.
+ * The controls the report counts rather than lists (2.52.0, A-400): one line per branch and day, read as a
+ * count in words ("5 till sales sent no receipt token"), never as a list of the sales. Today the only one is
+ * `TILL_SALES_WITHOUT_RECEIPT_TOKEN`. The count is the API's; a code this build does not know yet shows its
+ * code beside the count.
  */
 function CountLines({ lines }: { lines: readonly CountLine[] }) {
   const { t } = useTranslation(['exceptions', 'common']);
   const scope = useBranchScope();
   if (lines.length === 0) return null;
+  const counted = (line: CountLine) =>
+    t(`countLines.counted.${line.code}` as 'countLines.counted.TILL_SALES_WITHOUT_RECEIPT_TOKEN', {
+      count: line.count,
+      defaultValue: t('countLines.unknown', { code: line.code, count: line.count }),
+    });
   return (
     <section aria-labelledby="exceptions-count-lines" className="grid gap-3">
       <div className="grid gap-1">
@@ -399,7 +542,6 @@ function CountLines({ lines }: { lines: readonly CountLine[] }) {
             <TableRow>
               <TableHead>{t('countLines.control')}</TableHead>
               <TableHead>{t('item.branch')}</TableHead>
-              <TableHead numeric>{t('counts.count')}</TableHead>
               <TableHead>{t('countLines.summary')}</TableHead>
             </TableRow>
           </TableHeader>
@@ -407,13 +549,20 @@ function CountLines({ lines }: { lines: readonly CountLine[] }) {
             {lines.map((line) => (
               <TableRow key={`${line.code}-${line.branchId}`}>
                 <TableRowHeader>
-                  {t(`countLines.code.${line.code}`, { defaultValue: line.code })}
+                  <span className="grid gap-0.5">
+                    <span data-slot="count-line">{counted(line)}</span>
+                    {line.abuseCases.length === 0 ? null : (
+                      <span className="text-control-sm font-normal text-fg-muted">
+                        {t('item.abuseCases', {
+                          count: line.abuseCases.length,
+                          cases: line.abuseCases.join(', '),
+                        })}
+                      </span>
+                    )}
+                  </span>
                 </TableRowHeader>
                 <TableCell label={t('item.branch')}>
                   {scope.branches.find((b) => b.id === line.branchId)?.name ?? line.branchId}
-                </TableCell>
-                <TableCell numeric label={t('counts.count')}>
-                  {line.count}
                 </TableCell>
                 <TableCell label={t('countLines.summary')}>{line.summary}</TableCell>
               </TableRow>

@@ -44,6 +44,17 @@ describe('the daily exception report', () => {
       within(voidCard as HTMLElement).getByRole('link', { name: 'Open the sale' }),
     ).toHaveAttribute('href', '/orders/019a7b12-5b3e-7fd0-a508-05d2f3ff7eb0');
     expect(shortCard).toHaveTextContent('which has no screen in the back office yet');
+    // Each item's source in words (`sourceKind`, 2.48.0).
+    expect(voidCard).toHaveTextContent('SourceVoid approved');
+    expect(shortCard).toHaveTextContent('SourceHand-in short');
+    // A break's item opens its payment check and the payment behind it.
+    const unmatched = cards.find((card) => card.textContent?.includes('Payment not matched'));
+    expect(
+      within(unmatched as HTMLElement).getByRole('link', { name: 'Open the payment check' }),
+    ).toHaveAttribute('href', '/reconciliation/019a7b13-52b6-7eeb-a424-f78ec1877000');
+    expect(
+      within(unmatched as HTMLElement).getByRole('link', { name: 'Open the payment' }),
+    ).toHaveAttribute('href', '/payments/019a7b13-52b6-7eeb-a424-f78ec187706c');
     // The example's void is reviewed, with who and the note; every other item can be marked reviewed.
     expect(voidCard).toHaveTextContent('Reviewed by Kwabena Owusu');
     expect(
@@ -63,7 +74,14 @@ describe('the daily exception report', () => {
     expect(screen.getByRole('region', { name: 'Voids by cashier' })).toHaveTextContent('2.63%');
     expect(screen.getByRole('region', { name: 'Who approved whom' })).toHaveTextContent(
       'Kwabena Owusu',
+    ); // The unpaid-checkout rule: the example's settings do not hold it, so its default applies; the
+    // Owner may change it.
+    const rule = screen.getByRole('heading', { name: 'When unpaid checkouts are raised' })
+      .parentElement as HTMLElement;
+    await waitFor(() =>
+      expect(rule).toHaveTextContent('The default applies: it has never been changed.'),
     );
+    expect(within(rule).getByRole('button', { name: 'Change the rule' })).toBeEnabled();
   });
 
   it('error with its reference, and denied, in words', async () => {
