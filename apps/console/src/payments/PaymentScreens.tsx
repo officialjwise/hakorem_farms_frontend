@@ -343,6 +343,10 @@ function BreakDetail({
   const scope = useBranchScope();
   const [waiting, setWaiting] = useState<Waiting[]>([]);
   const branch = scope.branches.find((x) => x.id === b.branchId);
+  // What to do, for the kinds that need more than the summary; none for the rest.
+  const about = t(`breaks.about.${b.kind}` as 'breaks.about.UNVERIFIED_PAYMENT', {
+    defaultValue: '',
+  });
   const documentName = b.sourceDocument
     ? t(`breaks.docType.${b.sourceDocument.docType}` as 'breaks.docType.PAYMENT', {
         defaultValue: b.sourceDocument.docType,
@@ -356,9 +360,7 @@ function BreakDetail({
         <BreakStatusBadge status={b.status} />
       </div>
       <p>{b.summary}</p>
-      <p className="text-sm text-fg-muted">
-        {t(`breaks.about.${b.kind}` as 'breaks.about.UNVERIFIED_PAYMENT', { defaultValue: '' })}
-      </p>
+      {about === '' ? null : <p className="text-sm text-fg-muted">{about}</p>}
       <WaitingNotices waiting={waiting} />
       <Card>
         <CardBody>
