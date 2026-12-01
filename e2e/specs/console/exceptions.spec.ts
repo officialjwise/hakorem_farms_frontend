@@ -220,7 +220,8 @@ test('the Owner changes when unpaid checkouts are raised, with an authenticator 
   const request = await sent;
   expect(request.postDataJSON()).toEqual({ value: 5, version: 0 });
   await expect(dialog).toBeHidden();
-  await expect(rule.getByRole('alert')).toContainText('Saved: raised at 5 unpaid checkouts');
+  // A good outcome is a polite status, not an alert.
+  await expect(rule.getByRole('status')).toContainText('Saved: raised at 5 unpaid checkouts');
   expect(api.log.filter((e) => e.operationId === 'updateSetting').at(-1)?.outcome).toBe('prism');
   await expectNoAxeViolations(page);
   await expectNoHorizontalScroll(page);
