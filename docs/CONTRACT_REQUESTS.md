@@ -67,6 +67,7 @@ Things the frontend needs that `contract/openapi.yaml` does not yet offer, or mu
 | CR-064 | 2026-11-25 | Answered (2.52.0)         |
 | CR-065 | 2026-11-25 | Open                      |
 | CR-066 | 2026-11-25 | Open                      |
+| CR-067 | 2026-12-01 | Open                      |
 
 ## CR-001. Stock valuation is at cost, and cost and price are never the same field
 
@@ -1181,3 +1182,26 @@ The server returns the rest to stock (or keeps it on the van for a reattempt, as
 2. an `Idempotency-Key` is bound to the checkout it was first sent for. The same key on another checkout is refused, and never answers the first checkout's order or card page.
 
 **Until this lands:** the shop keeps the key in session storage only, for one checkout, and sends it only as `placeOrder`'s `Idempotency-Key` on that checkout with its guest cookie (`apps/storefront/src/lib/cardRequest.ts`, ADR 0060). Nothing waits on the backend: this asks it to state, and keep, what the shop relies on.
+
+## CR-067. A payment's waiting approval, on the payment and on its check (additive)
+
+- **Raised by:** the owner (2026-12-01), after frontend F10r. Low priority: B12 continued 6 or the next PAY phase. Staff ask for a mobile money confirmation or a "not received" reversal, reload the page, see nothing waiting, and ask again.
+- **Screens:** a customer payment (`/payments/:id`, `getPayment`) and a payment check (`/reconciliation/:id`, `getReconciliationBreak`).
+- **Contract read first (2.52.0):**
+  - `reversePayment` and `resolveReconciliationBreak` answer 202 `ApprovalPending` once. Neither `Payment` nor `ReconciliationBreak` says a request waits. A second request is refused (`REVERSAL_PENDING`, `RESOLUTION_PENDING`) but names no request.
+  - `listApprovals` filters by `status`, `kind`, `decidableByMe` and `requestedByMe`, not by subject. A confirmation's subject is the check's `BREAK_RESOLUTION`, not the payment, so the payment page cannot find it there either. It also needs `iam.approval.read`, which a reader of payments may not hold.
+  - `ApprovalRequest` says whether the caller can decide (`canDecide`), not who can.
+
+**Request:**
+
+1. `Payment.pendingApproval` and `ReconciliationBreak.pendingApproval`, always sent, null when nothing waits. A payment's names its waiting reversal, and also the waiting confirmation or resolution of a check about it; a check's names its waiting resolution, and also a waiting reversal of its payment. Shape `PendingApproval`:
+   - `approvalRequestId`, `kind` (`PAYMENT_REVERSAL` or `RECONCILIATION_BREAK`) and `status` (`PENDING`, or `EXPIRED` once past `expiresAt` until someone asks again);
+   - `action`: `REVERSE_NOT_RECEIVED`, `REVERSE_OTHER`, `CONFIRM_RECEIVED` (`VERIFIED`), `HOLD_IN_SUSPENSE` (`UNIDENTIFIED_RECEIPT`) or `RESOLVE` (`NONE`);
+   - `summary` and `amountPesewas`, as the request's own;
+   - `requestedBy` (`PrincipalRef`), `requestedAt`, `expiresAt`;
+   - `waitsOn`: the approving permission (`pay.reversal.approve` or `pay.reconciliation.approve`), the seeded roles that hold it at the branch (for example `["OWNER", "MANAGER"]`), and that the requester cannot decide it. Role names, not the people: no list of staff names.
+2. Sent to every caller who may read the payment or the check. No new permission. `approvalRequestId` opens nothing for someone without `iam.approval.read`.
+3. Once it is decided or cancelled, `pendingApproval` is null again, and the record shows the outcome as it already does (`REVERSED`, `RESOLVED`, `resolvedBy`).
+4. If the backend would rather add a `subjectId` filter to `listApprovals` and a role list to `ApprovalRequest`, say so. The field is preferred: the payment's own read then carries it, with no second call and no extra permission.
+
+**Until this lands:** the 202 is said on screen until the page is left (A-F10-33). After a reload, asking again is refused in words (`REVERSAL_PENDING`, `RESOLUTION_PENDING`), and the request is in the approval inbox. When it lands, the console shows a lasting "waits for approval" notice on both pages: what was asked, by whom and when, that it waits on an Owner or a Manager who did not ask, the expiry, and a link to the request for those who can open it.
