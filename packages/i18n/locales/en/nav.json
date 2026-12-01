@@ -111,5 +111,8 @@
   "driverProof": "Delivered",
   "driverFailure": "Not delivered",
   "driverCash": "Cash I carry",
-  "investor": "Investor portal"
+  "investor": "Investor portal",
+  "reconciliation": "Payment checks",
+  "reconciliationBreak": "Payment check",
+  "payment": "Payment"
 }

@@ -323,6 +323,16 @@
     "SHORT_NOT_LESS": "A short pick must be fewer than the line ordered.",
     "CATCH_WEIGHT_GOES_BY_WEIGHT": "This line is sold by weight: weigh what there is instead.",
     "SAME_PRODUCT": "That is the same product: propose a short pick instead.",
-    "SHORT_PICK_NOT_AGREED": "A line is picked short and the customer has not agreed to it."
+    "SHORT_PICK_NOT_AGREED": "A line is picked short and the customer has not agreed to it.",
+    "NOT_REVERSIBLE": "This payment cannot be reversed: it posted nothing, is already reversed, or the provider already confirmed it.",
+    "PAYMENT_HAS_REFUNDS": "This payment has refunds against it, so it cannot be reversed.",
+    "REASON_UNKNOWN": "That reason is not one a payment is reversed for.",
+    "REASON_NOT_FOR_METHOD": "That reason does not fit how this payment was made.",
+    "BREAK_NOT_OPEN": "This payment check is already resolved.",
+    "POSTING_NOT_FOR_BREAK": "That way of settling does not fit this kind of check.",
+    "LINE_ALREADY_MATCHED": "That bank or settlement line is already matched to a payment.",
+    "RESOLUTION_PENDING": "A request to settle this check already waits for approval. Decide it first.",
+    "VERIFICATION_REQUIRED": "The mobile money still waits for confirmation. Confirm it arrived, or mark it not received, before closing the check.",
+    "TENDER_NOT_PENDING": "The mobile money is no longer waiting: it was confirmed or marked not received already."
   }
 }

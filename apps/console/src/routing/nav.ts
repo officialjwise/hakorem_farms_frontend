@@ -277,6 +277,12 @@ export const BACK_OFFICE_GROUPS: readonly NavGroup[] = [
         permission: 'rpt.exceptions.read',
         icon: ShieldAlert,
       },
+      {
+        key: 'reconciliation',
+        path: '/reconciliation',
+        permission: 'pay.reconciliation.read',
+        icon: Scale,
+      },
     ],
   },
   {
