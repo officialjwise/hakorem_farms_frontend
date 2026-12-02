@@ -7,7 +7,7 @@ import {
   Trash2,
   TriangleAlert,
 } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import {
@@ -200,6 +200,17 @@ function Selling({
   const [editing, setEditing] = useState<string | null>(null);
   const [paying, setPaying] = useState(false);
   const [done, setDone] = useState<string | null>(null);
+  // "Next sale" leaves the done screen, and its button with it: the focus comes back to the top of a new
+  // sale, not to the page, so a keyboard or a screen reader keeps its place. The heading, not the search,
+  // so a touch till does not open its keyboard over the tiles.
+  const findHeading = useRef<HTMLHeadingElement>(null);
+  const nextSale = useRef(false);
+  useEffect(() => {
+    if (nextSale.current && done === null) {
+      nextSale.current = false;
+      findHeading.current?.focus();
+    }
+  }, [done]);
   const [query, setQuery] = useState('');
   const shift = snapshot.shift;
 
@@ -281,7 +292,15 @@ function Selling({
     snapshot.entries.find((e): e is SaleEntry => e.kind === 'SALE' && e.id === done) ?? null;
 
   if (completed !== null) {
-    return <SaleDone entry={completed} onNext={() => setDone(null)} />;
+    return (
+      <SaleDone
+        entry={completed}
+        onNext={() => {
+          nextSale.current = true;
+          setDone(null);
+        }}
+      />
+    );
   }
 
   return (
@@ -298,7 +317,7 @@ function Selling({
           </Alert>
         ) : null}
         <section aria-labelledby="find-title" className="grid gap-3">
-          <h2 id="find-title" className="text-lg font-semibold">
+          <h2 id="find-title" ref={findHeading} tabIndex={-1} className="text-lg font-semibold">
             {t('sale.find.title')}
           </h2>
           <Field label={t('sale.find.search')} hint={t('sale.find.searchHint')}>
