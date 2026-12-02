@@ -49,3 +49,5 @@ __screenshots__/
 
 # Agent worktrees made inside a session (never committed)
 .claude/worktrees/
+lighthouse/.reports/
+.lighthouseci/
