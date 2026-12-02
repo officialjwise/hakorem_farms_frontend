@@ -1,4 +1,4 @@
-import type { Request } from '@playwright/test';
+import type { Page, Request } from '@playwright/test';
 import {
   confirmStepUp,
   expectNoAxeViolations,
@@ -28,7 +28,7 @@ const posted = (suffix: RegExp) => (r: Request) =>
   r.method() === 'POST' && suffix.test(new URL(r.url()).pathname);
 
 /** The section, not the table card inside it, which carries the same name. */
-const section = (page: import('@playwright/test').Page, name: string) =>
+const section = (page: Page, name: string) =>
   page.getByRole('region', { name, exact: true }).first();
 
 test.describe('the public API', () => {

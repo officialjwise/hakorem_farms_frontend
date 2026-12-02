@@ -27,6 +27,31 @@ describe('useApiQuery', () => {
     expect(queryClient.getQueryData(['listProducts', { query: { q: 'goat' } }])).toEqual(page);
   });
 
+  it('polls while a function of the latest answer says so, then stops', async () => {
+    let calls = 0;
+    const { hooks, wrapper, requests } = testData(() => {
+      calls += 1;
+      return json({ ...page, data: calls < 3 ? [] : page.data });
+    });
+    const seen: (typeof page | undefined)[] = [];
+    const { result } = renderHook(
+      () =>
+        hooks.useApiQuery('listProducts', undefined, {
+          refetchInterval: (latest) => {
+            seen.push(latest);
+            return latest !== undefined && latest.data.length > 0 ? false : 10;
+          },
+        }),
+      { wrapper },
+    );
+    await waitFor(() => expect(result.current.data?.data).toHaveLength(1));
+    const settled = requests.length;
+    await new Promise((resolve) => setTimeout(resolve, 60));
+    expect(requests).toHaveLength(settled);
+    expect(settled).toBe(3);
+    expect(seen.at(-1)?.data).toHaveLength(1);
+  });
+
   it('shares one cache entry between two screens asking the same question', async () => {
     const { hooks, wrapper, requests } = testData(() => json(page));
     const { result } = renderHook(

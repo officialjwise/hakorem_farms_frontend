@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import type { components } from '@hakorem/api-client';
@@ -133,16 +133,15 @@ function FileLink({ run }: { run: ReportRun }) {
  */
 export function QueuedFile({ runId }: { runId: string }) {
   const { t } = useTranslation(['reports', 'common']);
-  const [settled, setSettled] = useState(false);
   const run = useApiQuery(
     'getReportRun',
     { path: { id: runId } },
-    { refetchInterval: settled ? false : QUEUED_POLL_MS },
+    // Asked after until the worker has made it or failed; then never again.
+    {
+      refetchInterval: (latest) =>
+        latest?.status === 'READY' || latest?.status === 'FAILED' ? false : QUEUED_POLL_MS,
+    },
   );
-  const state = run.data?.status;
-  useEffect(() => {
-    if (state !== undefined && state !== 'QUEUED') setSettled(true);
-  }, [state]);
   const labels = useStateLabels({
     loading: t('exporting'),
     emptyTitle: t('notExported'),

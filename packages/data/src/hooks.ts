@@ -14,19 +14,31 @@ import {
 import { isSameResource, queryKey } from './queryKeys';
 import { STALE_TIME_MS, DEFAULT_STALE_CLASS, type StaleClass } from './staleness';
 
-export interface QueryOptions {
+export interface QueryOptions<Data = unknown> {
   /** How long the answer stays fresh. Defaults to `live`; say which class when choosing a longer one. */
   staleClass?: StaleClass;
   /** False holds the query back, for example until a filter is chosen. */
   enabled?: boolean;
-  /** Poll, in milliseconds. For a live board only. */
-  refetchInterval?: number | false;
+  /**
+   * Poll, in milliseconds. For a live board, or for something the server is still making: given a
+   * function, it is asked with the latest answer (undefined before the first) and polling stops when it
+   * answers false, for example once a queued report file is ready (TanStack Query's own form).
+   */
+  refetchInterval?: number | false | ((latest: Data | undefined) => number | false);
+}
+
+/** TanStack Query's interval, from ours: a function is asked with the query's latest answer. */
+function interval<Data>(
+  option: QueryOptions<Data>['refetchInterval'],
+): number | false | undefined | ((query: { state: { data: Data | undefined } }) => number | false) {
+  if (typeof option !== 'function') return option;
+  return (query) => option(query.state.data);
 }
 
 type QueryArguments<Op extends QueryOperationId> =
   InputIsOptional<Op> extends true
-    ? [input?: OperationInput<Op>, options?: QueryOptions]
-    : [input: OperationInput<Op>, options?: QueryOptions];
+    ? [input?: OperationInput<Op>, options?: QueryOptions<OperationData<Op>>]
+    : [input: OperationInput<Op>, options?: QueryOptions<OperationData<Op>>];
 
 export interface MutationOptions<Op extends MutationOperationId> {
   /**
@@ -162,7 +174,7 @@ export function createApiHooks(api: ApiClient): ApiHooks {
   ): UseQueryResult<OperationData<Op>, ApiError> {
     const [input, options = {}] = args as [
       OperationInput<Op> | undefined,
-      QueryOptions | undefined,
+      QueryOptions<OperationData<Op>> | undefined,
     ];
     return useQuery<OperationData<Op>, ApiError>({
       queryKey: queryKey(operation, input),
@@ -170,7 +182,7 @@ export function createApiHooks(api: ApiClient): ApiHooks {
         call(operation, input ?? {}, { signal }) as Promise<OperationData<Op>>,
       staleTime: STALE_TIME_MS[options.staleClass ?? DEFAULT_STALE_CLASS],
       enabled: options.enabled,
-      refetchInterval: options.refetchInterval,
+      refetchInterval: interval(options.refetchInterval),
     });
   }
 
@@ -264,14 +276,14 @@ export function createRequestedQuery(api: Pick<ApiClient, 'callRequested'>) {
   return function useRequestedQuery<Data>(
     operation: RequestedOperation,
     input: RequestedInput,
-    options: QueryOptions = {},
+    options: QueryOptions<Data> = {},
   ): UseQueryResult<Data, ApiError> {
     return useQuery<Data, ApiError>({
       queryKey: requestedQueryKey(operation, input),
       queryFn: ({ signal }) => api.callRequested(operation, input, { signal }) as Promise<Data>,
       staleTime: STALE_TIME_MS[options.staleClass ?? DEFAULT_STALE_CLASS],
       enabled: options.enabled,
-      refetchInterval: options.refetchInterval,
+      refetchInterval: interval(options.refetchInterval),
     });
   };
 }

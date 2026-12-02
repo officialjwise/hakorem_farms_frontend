@@ -496,8 +496,10 @@ function ApiKeys({ integration: i }: { integration: Integration }) {
     errorTitle: t('keys.notSaved'),
     deniedTitle: t('keys.changeDenied'),
   });
-  const now = Date.now();
-  const ended = (k: ApiCredential) => k.revokedAt !== null && Date.parse(k.revokedAt) <= now;
+  // A key rotated out keeps working until its `revokedAt`, which the API sets 24 hours ahead; one revoked
+  // or past that is ended. Read when the list is answered, never against a clock ticking in render.
+  const answeredAt = keys.dataUpdatedAt;
+  const ended = (k: ApiCredential) => k.revokedAt !== null && Date.parse(k.revokedAt) <= answeredAt;
   const view = useTableView<ApiCredential>([
     {
       id: 'key',

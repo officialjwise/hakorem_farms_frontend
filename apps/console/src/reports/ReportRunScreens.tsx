@@ -1,5 +1,4 @@
 import { CircleAlert, CircleCheck, FileSpreadsheet, Hourglass } from 'lucide-react';
-import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
 import type { components } from '@hakorem/api-client';
@@ -142,16 +141,15 @@ export function ReportRunScreen() {
   const { t } = useTranslation(['reports', 'common']);
   const { id = '' } = useParams();
   const name = useReportName();
-  const [settled, setSettled] = useState(false);
   const run = useApiQuery(
     'getReportRun',
     { path: { id } },
-    { refetchInterval: settled ? false : QUEUED_POLL_MS },
+    // Asked after until the worker has made it or failed; then never again.
+    {
+      refetchInterval: (latest) =>
+        latest?.status === 'QUEUED' || latest === undefined ? QUEUED_POLL_MS : false,
+    },
   );
-  const state = run.data?.status;
-  useEffect(() => {
-    if (state !== undefined && state !== 'QUEUED') setSettled(true);
-  }, [state]);
   const labels = useStateLabels({
     loading: t('runs.one.loading'),
     emptyTitle: t('runs.one.notFound'),
