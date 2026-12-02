@@ -168,6 +168,23 @@ test.describe('the F7 gate: checkout completes on a throttled 3G connection', ()
       .annotations.push({ type: 'LCP /c/meat on 3G', description: `${Math.round(lcp)} ms` });
     expect(lcp).toBeLessThan(2_500);
   });
+
+  test.describe('on a phone at twice the density', () => {
+    test.use({ deviceScaleFactor: 2 });
+
+    test('a listing asks for each card’s 320 px photograph, not the 640 px one (F13: under 300 KB)', async ({
+      page,
+    }) => {
+      const asked: string[] = [];
+      page.on('request', (request) => {
+        if (request.url().startsWith('https://media.hakoremfarms.com/')) asked.push(request.url());
+      });
+      await page.goto('/c/meat', { waitUntil: 'load' });
+      await page.mouse.wheel(0, 4000);
+      await expect.poll(() => asked.length).toBeGreaterThan(3);
+      expect(asked.every((url) => url.endsWith('/thumb.webp'))).toBe(true);
+    });
+  });
 });
 
 test.describe('metadata, Open Graph, sitemap', () => {
