@@ -1086,6 +1086,8 @@ The server returns the rest to stock (or keeps it on the van for a reattempt, as
 
 **Until this lands:** the reports section lists the four. Each says it waits for the backend, until `listReportDefinitions` lists its code. Then it runs on `runReport` like every other report, with no console change.
 
+**Answered in 2.58.0 (B12 continued 11, ADR-0110), built in F10s:** `runReport` answers `EGG_SALES_BY_SHOP`, `EGG_CRATE_MARGIN`, `EGG_BREAKAGE` and `EGG_STOCK_VALUATION`, on screen, as PDF and as XLSX. The screens show the API's own columns, so the contract's column names stand where they differ from this request's (the margin per crate without its sign, beside `marginIsNegative`).
+
 ## CR-061. The VAT return: VAT, NHIL and GETFund for a period (additive)
 
 - **Raised by:** frontend F12, the reports section (`/reports/vat-return`).
@@ -1098,6 +1100,8 @@ The server returns the rest to stock (or keeps it on the van for a reattempt, as
 - If the return is better as its own operation (`getVatReturn`), with exempt and zero-rated sales apart, say so and the console will call that.
 
 **Until this lands:** the VAT return is listed in reports and says it waits for the backend, until `listReportDefinitions` lists `VAT_RETURN`.
+
+**Answered in 2.57.0 (B12 continued 10, ADR-0109), built in F10s:** `VAT_RETURN`, a period and one branch, one row per levy with the net due beside `netDueDirection`, which the screen says in words ("To pay", "To reclaim", "Nothing due").
 
 ## CR-062. Every report exports: the financial statements and the exception report as files; and the B12 seed for reports (additive, seed)
 
@@ -1121,6 +1125,8 @@ The server returns the rest to stock (or keeps it on the van for a reattempt, as
    - the Accountant holds them and `fin.report.read`.
 
 **Until this lands:** each screen offers "This page as CSV", built from the table on screen. Its Export menu offers XLSX and PDF only once `listReportDefinitions` lists the screen's code.
+
+**Answered in 2.54.0 to 2.57.0, built in F10s:** the four exports (`PROFIT_AND_LOSS`, `BALANCE_SHEET`, `TRIAL_BALANCE`, `DAILY_EXCEPTIONS`) as PDF and XLSX, and the report grants. A bulk export asks for a fresh step-up, which the console handles.
 
 ## CR-063. The till lists the drivers who hold delivery cash at its branch (additive)
 
@@ -1169,6 +1175,8 @@ The server returns the rest to stock (or keeps it on the van for a reattempt, as
 
 **Until this lands:** the shop says the order is placed but does not name it on a 503, and builds nothing for the customer's return from the card page.
 
+**Answered in 2.53.0 (B12g, A-403), not built yet:** the 503 with the order placed names it (`ORDER_NO`, `TRACKING_TOKEN` in `details[].value`), and Paystack returns the customer to the shop's fixed `/checkout/return`. The shop's part (the return page, and naming the order on a 503) is the next session's first item.
+
 ## CR-066. Paying by card at the shop: a replayed key opens nothing for another browser (description)
 
 - **Raised by:** frontend F10q, the shop's checkout, card (`placeOrder`, 2.30.0). The owner (2026-11-25): keep the card request's key in the tab's session storage for that one checkout, so a reload during a 503 can still open the card page; "the key alone must open nothing; the server checks it belongs to this browser's checkout."
@@ -1182,6 +1190,8 @@ The server returns the rest to stock (or keeps it on the van for a reattempt, as
 2. an `Idempotency-Key` is bound to the checkout it was first sent for. The same key on another checkout is refused, and never answers the first checkout's order or card page.
 
 **Until this lands:** the shop keeps the key in session storage only, for one checkout, and sends it only as `placeOrder`'s `Idempotency-Key` on that checkout with its guest cookie (`apps/storefront/src/lib/cardRequest.ts`, ADR 0060). Nothing waits on the backend: this asks it to state, and keep, what the shop relies on.
+
+**Answered in 2.54.0 (description only):** a replayed key opens nothing for another browser, and a key is bound to the checkout it was first sent for. Nothing in the shop changes: it already keeps the key for one checkout (ADR 0060).
 
 ## CR-067. A payment's waiting approval, on the payment and on its check (additive)
 
@@ -1205,3 +1215,5 @@ The server returns the rest to stock (or keeps it on the van for a reattempt, as
 4. If the backend would rather add a `subjectId` filter to `listApprovals` and a role list to `ApprovalRequest`, say so. The field is preferred: the payment's own read then carries it, with no second call and no extra permission.
 
 **Until this lands:** the 202 is said on screen until the page is left (A-F10-33). After a reload, asking again is refused in words (`REVERSAL_PENDING`, `RESOLUTION_PENDING`), and the request is in the approval inbox. When it lands, the console shows a lasting "waits for approval" notice on both pages: what was asked, by whom and when, that it waits on an Owner or a Manager who did not ask, the expiry, and a link to the request for those who can open it.
+
+**Answered in 2.59.0 (B12 continued 12, ADR-0111), built in F10s:** `Payment.pendingApproval` and `ReconciliationBreak.pendingApproval` (`PendingApproval`, `ApprovalWaitsOn`), as asked. Both pages show it as a lasting notice, after a reload too, and offer nothing more to ask while it waits.

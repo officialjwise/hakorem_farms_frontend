@@ -158,6 +158,9 @@ The owner (2026-11-23): the portal is its own build and is served on its own sub
    ```
 
 5. **The API on the portal's own host.** `/api` goes to the API from the portal's host as from the console's and the shop's (section 4), so the browser's calls are same-origin and there is no CORS. The API's allowed origins hold `https://investors.hakoremfarms.com` (and staging's) for the `Origin` check on writes.
+
+   **Since 2.63.0 the API must also know the portal's host (the owner's decision 4, the backend's ADR-0115):** set `INVESTOR_PORTAL_HOST=investors.hakoremfarms.com` on the API in production (staging its own portal host). The API then takes investor sessions only on requests to that host, refuses `loginInvestor` anywhere else and `loginStaff` there (401 `UNAUTHENTICATED`). Caddy's `reverse_proxy` passes the original `Host` header by default: keep it so, or every investor sign-in is refused. The portal's build fails unless `HK_API_BASE_URL` is a path on its own host (`/api/v1`), never an address on another (`apps/console/src/investor/ownAddress.ts`). An investor signs in with a password and a code from an authenticator app, set up at the first sign-in.
+
 6. **Its own cookies.** `loginInvestor` sets `__Host-hk_i_at` and its refresh cookie `__Host-hk_i_rt` on the portal's host only (`__Host-` is host-only, `Secure`, `Path=/`, no `Domain`). They are never sent to `app.`, and the staff cookies are never sent to `investors.`. The API must not set a `Domain` on any session cookie: that would share it across the subdomains.
 
 **Why it matters:** a portal served under the console's address would put the investor's and the staff cookies on one host, and the console's build would split its shared code around a third document (it cost the till 2.5 kB, PERFORMANCE_BUDGET.md, F12). A host that answers `index.html` on the portal's subdomain, the usual fallback, serves nothing: `dist-investor` has no `index.html`.

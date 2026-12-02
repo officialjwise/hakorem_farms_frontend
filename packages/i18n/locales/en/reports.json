@@ -1,22 +1,46 @@
 {
   "title": "Reports",
-  "description": "Sales, stock, the ledger's statements, eggs and VAT for any period, from the API, ready to export.",
+  "description": "Sales, stock, the farm, the ledger's statements, eggs and VAT from the API, ready to export.",
   "list": {
+    "sales-summary": {
+      "name": "Sales summary",
+      "about": "Sales by day, channel and how they were paid, with the API's totals."
+    },
     "sales": {
-      "name": "Sales report",
-      "about": "What was sold in the period, by cashier, with the API's totals."
+      "name": "Sales by cashier",
+      "about": "Counter sales and voids by cashier in the period, with the API's totals."
     },
     "purchases": {
       "name": "Purchases report",
-      "about": "What was bought and received in the period (CR-018)."
+      "about": "Receipts at cost, supplier invoices and credit notes in the period."
+    },
+    "customers": {
+      "name": "Customer list",
+      "about": "Every customer and how to reach them. Personal data: a file of it always asks for your code."
+    },
+    "delivery-performance": {
+      "name": "Delivery performance",
+      "about": "Per driver: deliveries due in the period and the share delivered on time."
     },
     "stock-valuation": {
       "name": "Stock valuation",
-      "about": "Stock on hand at cost, never at price."
+      "about": "Stock on hand at each location, valued at cost, never at price."
+    },
+    "ageing-stock": {
+      "name": "Ageing stock",
+      "about": "Each lot of goods on hand and how long it has been held."
     },
     "expiry": {
       "name": "Expiry report",
-      "about": "Lots expiring soon, so they sell or move before they spoil."
+      "about": "Lots expiring in the window, so they sell or move before they spoil."
+    },
+    "mortality": {
+      "name": "Mortality rate",
+      "about": "Per pen: head-days, deaths written off and their value, and deaths per 1,000 head-days."
+    },
+    "feed-conversion": {
+      "name": "Feed conversion",
+      "about": "Per flock and pen: feed given, weight gained and feed per kilogram gained."
     },
     "profit-and-loss": {
       "name": "Profit and loss",
@@ -32,23 +56,23 @@
     },
     "egg-sales": {
       "name": "Egg sales by shop",
-      "about": "Crates and loose eggs sold at each shop and channel in the period (CR-060)."
+      "about": "Crates and loose eggs sold at each shop and channel in the period."
     },
     "egg-margin": {
       "name": "Margin per crate",
-      "about": "Cost, price and margin per crate after breakage, from the server (CR-060)."
+      "about": "Cost, price and margin per crate after breakage, from the server."
     },
     "egg-breakage": {
       "name": "Egg breakage",
-      "about": "Eggs written off by reason and shop, at cost (CR-060)."
+      "about": "Eggs written off by stage, reason and shop, at cost."
     },
     "egg-valuation": {
       "name": "Egg stock valuation",
-      "about": "Crates and loose eggs on hand at each shop at the end of a day, at cost (CR-060)."
+      "about": "Crates and loose eggs on hand at each shop now, at cost."
     },
     "vat-return": {
       "name": "VAT return",
-      "about": "VAT, NHIL and GETFund charged and reclaimable in the period, and what is due (CR-061)."
+      "about": "VAT, NHIL and GETFund charged and reclaimable in the period, and what is due, from the ledger."
     }
   },
   "range": "Report period",
@@ -71,7 +95,7 @@
   "pdf": "PDF",
   "exporting": "Preparing the file",
   "download": "Download the file",
-  "queued": "The file is being prepared. It appears in report runs when it is ready.",
+  "queued": "The file is being prepared. This page shows the link when it is ready.",
   "notExported": "The file was not prepared",
   "pl": {
     "line": "Line",
@@ -80,13 +104,13 @@
   },
   "thisMonth": "This month",
   "groups": {
-    "trading": "Sales and stock",
+    "trading": "Sales, customers and deliveries",
+    "stock": "Stock",
+    "farm": "The farm",
     "financial": "The ledger",
     "eggs": "Eggs",
     "tax": "Tax"
   },
-  "waits": "This report waits for the backend ({{request}}). It runs here as soon as the API lists it.",
-  "waitsShort": "Waits for the backend ({{request}})",
   "asAt": "As at",
   "asAtWords": "as at {{day}}",
   "totalAt": "Total at the date",
@@ -109,5 +133,117 @@
     "notBalanced": "The trial balance does not balance",
     "notBalancedBody": "Debits and credits differ. The ledger has raised an alert; ask the accountant before relying on any statement.",
     "pages": "Trial balance pages"
+  },
+  "notListed": "This report is not open to you",
+  "notListedBody": "The API lists the reports each role may run, and does not list this one to you. Ask the Owner if you need it.",
+  "notListedShort": "Not open to your role",
+  "rightNow": "now",
+  "rightNowStock": "As it stands now. Stock reports are read for today only.",
+  "noPeriod": "No period: the report is as it stands now.",
+  "chooseBranch": "Choose one branch for this report",
+  "chooseBranchBody": "This report is read for one branch at a time. Choose a branch in the header, not every branch.",
+  "runFailed": "The report could not be made",
+  "runFailedBody": "The API could not make this file. Nothing was sent anywhere. Try again, or a shorter period.",
+  "screenFailedBody": "The API stopped this report before it finished. Try a shorter period or one branch.",
+  "bulkNote": "(asks for your authenticator code)",
+  "linkLasts": "The link works for five minutes. Your report files list it again after that.",
+  "openRun": "See it in your report files",
+  "runNotRead": "The file's progress could not be read",
+  "exportDenied": "You may not export this report",
+  "runs": {
+    "open": "Your report files",
+    "title": "Your report files",
+    "description": "The reports you ran and exported, and the files a schedule made for you. Only yours are listed.",
+    "loading": "Loading your report files",
+    "empty": "No report files yet",
+    "emptyBody": "A report you export, or one a schedule makes for you, appears here.",
+    "error": "Your report files could not be loaded",
+    "denied": "You do not have access to report files",
+    "report": "Report",
+    "format": "Format",
+    "status": "Status",
+    "rows": "Rows",
+    "created": "Made",
+    "statusNames": {
+      "READY": "Ready",
+      "QUEUED": "Being prepared",
+      "FAILED": "Failed"
+    },
+    "formatNames": {
+      "SCREEN": "On screen",
+      "PDF": "PDF",
+      "XLSX": "Spreadsheet"
+    },
+    "one": {
+      "loading": "Loading the report file",
+      "notFound": "No such report file",
+      "error": "The report file could not be loaded",
+      "denied": "You do not have access to this report file",
+      "back": "Your report files",
+      "parameters": "Asked for",
+      "noParameters": "Nothing: the report as it stood",
+      "getLink": "Get a fresh link",
+      "ready": "The file is ready",
+      "screen": "This run was shown on screen. It has no file."
+    }
+  },
+  "accounting": {
+    "title": "Accounting export",
+    "description": "A locked month's journal lines as one CSV file for the accountant's own package. The API checks the file against the trial balance to the pesewa, or makes nothing.",
+    "loading": "Loading the accounting exports",
+    "empty": "No accounting exports yet",
+    "emptyBody": "Lock a month, then export it here.",
+    "error": "The accounting exports could not be loaded",
+    "denied": "You do not have access to accounting exports",
+    "month": "Month {{no}} of {{year}}",
+    "everyBranch": "Every branch",
+    "columns": {
+      "period": "Month",
+      "branch": "Branch",
+      "rows": "Journal lines",
+      "made": "Made",
+      "file": "File"
+    },
+    "getFile": "Get {{name}}",
+    "openFile": "Open {{name}} (the link works for five minutes)",
+    "linking": "Getting the file's link",
+    "notLinked": "The file's link could not be made",
+    "fileDenied": "Only the person who made this file, or someone who may read every file, can open it",
+    "hash": "SHA-256 {{hash}}",
+    "new": "Export a month",
+    "newBody": "Only a locked or closed month can be exported. Asking again for the same month answers the same file. It asks for your authenticator code.",
+    "period": "Month",
+    "periodHint": "Locked and closed months only.",
+    "choosePeriod": "Choose a month",
+    "noLockedMonth": "No month is locked yet",
+    "periodStatus": {
+      "LOCKED": "locked",
+      "CLOSED": "closed"
+    },
+    "periodsUnread": "The months could not be loaded. Reload the page to try again.",
+    "periodsDenied": "You cannot read the accounting months (fin.period.read), so none can be chosen.",
+    "branch": "Branch",
+    "branchHint": "Every branch, or one you hold.",
+    "format": "The file has one row per journal line: entry, date, account, branch, and debit or credit in cedis. No customer or supplier names.",
+    "make": "Export the month",
+    "making": "Making the file",
+    "notMade": "The file was not made",
+    "makeDenied": "You may not make accounting exports",
+    "made": "{{month}} is exported",
+    "madeBody_one": "{{count}} journal line. The file is listed below.",
+    "madeBody_other": "{{count}} journal lines. The file is listed below."
+  },
+  "values": {
+    "netDueDirection": {
+      "PAYABLE": "To pay",
+      "REFUNDABLE": "To reclaim",
+      "NIL": "Nothing due"
+    },
+    "channel": {
+      "POS": "Till",
+      "ONLINE": "Shop online",
+      "WHOLESALE": "Wholesale",
+      "QUOTE": "Quote"
+    }
   }
 }

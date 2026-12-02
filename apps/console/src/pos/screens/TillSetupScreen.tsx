@@ -80,96 +80,99 @@ function Enrol() {
   return (
     <QueryBoundary query={registers} labels={labels} isEmpty={() => active.length === 0}>
       {() => (
-        <form
-          className="grid gap-4"
-          onSubmit={(event) => {
-            event.preventDefault();
-            setTried(true);
-            if (chosen !== null && label.trim() !== '') {
-              enrol.reset();
-              setConfirming(true);
-            }
-          }}
-        >
-          <p>{t('setup.body')}</p>
-          <Field
-            label={t('setup.register')}
-            error={tried && chosen === null ? t('setup.errors.register') : undefined}
+        <>
+          <form
+            className="grid gap-4"
+            onSubmit={(event) => {
+              event.preventDefault();
+              setTried(true);
+              if (chosen !== null && label.trim() !== '') {
+                enrol.reset();
+                setConfirming(true);
+              }
+            }}
           >
-            <Select
-              value={registerId}
-              onValueChange={setRegisterId}
-              placeholder={t('setup.registerPlaceholder')}
-              options={active.map((register) => ({
-                value: register.id,
-                label: t('setup.registerOption', {
-                  name: register.name,
-                  code: register.code,
-                  branch: register.branch.name,
-                }),
-              }))}
-            />
-          </Field>
-          <Field
-            label={t('setup.label')}
-            hint={t('setup.labelHint')}
-            error={tried && label.trim() === '' ? t('setup.errors.label') : undefined}
-          >
-            <Input
-              value={label}
-              onChange={(event) => setLabel(event.target.value)}
-              autoComplete="off"
-            />
-          </Field>
-          <Button type="submit" size="lg">
-            <MonitorSmartphone aria-hidden="true" />
-            {t('setup.review')}
-          </Button>
-          {chosen !== null ? (
-            <ConfirmDialog
-              open={confirming}
-              onOpenChange={setConfirming}
-              title={t('setup.confirmTitle')}
-              body={t('setup.confirmBody', {
-                name: chosen.name,
-                code: chosen.code,
-                label: label.trim(),
-              })}
-              consequence={t('setup.confirmConsequence')}
-              confirmLabel={t('setup.enrol')}
-              pendingLabel={t('setup.enrolling')}
-              pending={enrol.isPending}
-              error={shownFailure(enrol.error)}
-              failedTitle={t('setup.failed')}
-              onConfirm={() => {
-                const body = { deviceLabel: label.trim() };
-                void stepUp
-                  .run(() =>
-                    enrol.mutateAsync(
-                      { path: { id: chosen.id }, body },
-                      { idempotencyKey: keyFor({ register: chosen.id, ...body }) },
-                    ),
-                  )
-                  .then(async (answer) => {
-                    if (answer === null) return;
-                    await getTill().enrol({
-                      deviceId: answer.device.id,
-                      deviceLabel: answer.device.deviceLabel,
-                      registerId: chosen.id,
-                      registerCode: chosen.code,
-                      registerName: chosen.name,
-                      branchId: chosen.branch.id,
-                      credential: answer.deviceCredential,
-                      enrolledAt: answer.device.enrolledAt,
-                    });
-                    setConfirming(false);
-                  })
-                  .catch(() => undefined);
-              }}
-            />
-          ) : null}
+            <p>{t('setup.body')}</p>
+            <Field
+              label={t('setup.register')}
+              error={tried && chosen === null ? t('setup.errors.register') : undefined}
+            >
+              <Select
+                value={registerId}
+                onValueChange={setRegisterId}
+                placeholder={t('setup.registerPlaceholder')}
+                options={active.map((register) => ({
+                  value: register.id,
+                  label: t('setup.registerOption', {
+                    name: register.name,
+                    code: register.code,
+                    branch: register.branch.name,
+                  }),
+                }))}
+              />
+            </Field>
+            <Field
+              label={t('setup.label')}
+              hint={t('setup.labelHint')}
+              error={tried && label.trim() === '' ? t('setup.errors.label') : undefined}
+            >
+              <Input
+                value={label}
+                onChange={(event) => setLabel(event.target.value)}
+                autoComplete="off"
+              />
+            </Field>
+            <Button type="submit" size="lg">
+              <MonitorSmartphone aria-hidden="true" />
+              {t('setup.review')}
+            </Button>
+            {chosen !== null ? (
+              <ConfirmDialog
+                open={confirming}
+                onOpenChange={setConfirming}
+                title={t('setup.confirmTitle')}
+                body={t('setup.confirmBody', {
+                  name: chosen.name,
+                  code: chosen.code,
+                  label: label.trim(),
+                })}
+                consequence={t('setup.confirmConsequence')}
+                confirmLabel={t('setup.enrol')}
+                pendingLabel={t('setup.enrolling')}
+                pending={enrol.isPending}
+                error={shownFailure(enrol.error)}
+                failedTitle={t('setup.failed')}
+                onConfirm={() => {
+                  const body = { deviceLabel: label.trim() };
+                  void stepUp
+                    .run(() =>
+                      enrol.mutateAsync(
+                        { path: { id: chosen.id }, body },
+                        { idempotencyKey: keyFor({ register: chosen.id, ...body }) },
+                      ),
+                    )
+                    .then(async (answer) => {
+                      if (answer === null) return;
+                      await getTill().enrol({
+                        deviceId: answer.device.id,
+                        deviceLabel: answer.device.deviceLabel,
+                        registerId: chosen.id,
+                        registerCode: chosen.code,
+                        registerName: chosen.name,
+                        branchId: chosen.branch.id,
+                        credential: answer.deviceCredential,
+                        enrolledAt: answer.device.enrolledAt,
+                      });
+                      setConfirming(false);
+                    })
+                    .catch(() => undefined);
+                }}
+              />
+            ) : null}
+          </form>
+          {/* Outside the form: the code's submit would bubble to the form through the portal. */}
           {stepUp.dialog}
-        </form>
+        </>
       )}
     </QueryBoundary>
   );

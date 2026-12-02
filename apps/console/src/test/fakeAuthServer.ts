@@ -53,6 +53,19 @@ export const STEP_UP_OPERATIONS: ReadonlySet<string> = new Set([
   'forceCloseShift',
   // A setting's change (x-requires-step-up), such as the unpaid-checkout rule (2.49.0).
   'updateSetting',
+  // 2.60.0 to 2.62.0: integrations, their keys and webhooks, and the accounting export.
+  'createIntegration',
+  'updateIntegration',
+  'suspendIntegration',
+  'resumeIntegration',
+  'createApiCredential',
+  'rotateApiCredential',
+  'revokeApiCredential',
+  'createWebhookEndpoint',
+  'updateWebhookEndpoint',
+  'testWebhookEndpoint',
+  'redeliverWebhook',
+  'createAccountingExport',
 ]);
 
 /** The code the fake accepts for any user with TOTP. It is the contract's own example code. */
@@ -616,6 +629,46 @@ const DRIVER_PERMISSIONS = [
 ];
 
 /** Keyed by lower-case email. Permission codes are the contract's `x-permission` values. */
+/**
+ * The grants 2.54.0 to 2.62.0 seed (the seeded role matrix): the operational reports, the bulk export and
+ * report schedules; the integrations, their keys and webhooks (the Owner and the Manager); the accounting
+ * export and the accounting months (the Owner and the Accountant); and reading another person's file.
+ */
+const OWNER_REPORTING_AND_API_PERMISSIONS = [
+  'rpt.report.operational',
+  'rpt.report.export.bulk',
+  'rpt.schedule.read',
+  'rpt.schedule.manage',
+  'api.integration.read',
+  'api.integration.manage',
+  'api.webhook.read',
+  'api.webhook.manage',
+  'iam.api_credential.read',
+  'iam.api_credential.manage',
+  'api.accounting_export.read',
+  'api.accounting_export.create',
+  'fin.period.read',
+  'platform.file.read',
+  'platform.file.read.any',
+];
+const MANAGER_REPORTING_AND_API_PERMISSIONS = [
+  'rpt.report.operational',
+  'rpt.schedule.read',
+  'api.integration.read',
+  'api.integration.manage',
+  'api.webhook.read',
+  'api.webhook.manage',
+  'iam.api_credential.read',
+  'iam.api_credential.manage',
+];
+const ACCOUNTANT_REPORTING_PERMISSIONS = [
+  'rpt.schedule.read',
+  'rpt.schedule.manage',
+  'api.accounting_export.read',
+  'api.accounting_export.create',
+  'platform.file.read.any',
+];
+
 export const FAKE_USERS: Record<string, FakeUser> = {
   'ama.mensah@hakoremfarms.com': {
     id: '019a7a86-1c4e-7b9a-9e2f-5d3c8a1b7e04',
@@ -642,6 +695,7 @@ export const FAKE_USERS: Record<string, FakeUser> = {
       ...DISPATCH_PERMISSIONS,
       ...EXCEPTION_REVIEW_PERMISSIONS,
       ...OWNER_PAYMENT_PERMISSIONS,
+      ...OWNER_REPORTING_AND_API_PERMISSIONS,
       // 2.18.0, as seeded: the Owner asks for a bad debt write-off and approves another person's.
       'whl.bad_debt.write_off',
       'whl.bad_debt.approve',
@@ -661,6 +715,7 @@ export const FAKE_USERS: Record<string, FakeUser> = {
       ...DISPATCH_PERMISSIONS,
       ...EXCEPTION_REVIEW_PERMISSIONS,
       ...MANAGER_PAYMENT_PERMISSIONS,
+      ...MANAGER_REPORTING_AND_API_PERMISSIONS,
     ],
   },
   'adwoa.darko@hakoremfarms.com': {
@@ -713,7 +768,7 @@ export const FAKE_USERS: Record<string, FakeUser> = {
     mustChangePassword: false,
     roleCode: 'ACCOUNTANT',
     roleName: 'Accountant',
-    permissions: ACCOUNTANT_PERMISSIONS,
+    permissions: [...ACCOUNTANT_PERMISSIONS, ...ACCOUNTANT_REPORTING_PERMISSIONS],
   },
   // F10i: the salesperson the contract's quote examples name.
   'kojo.antwi@hakoremfarms.com': {
@@ -735,7 +790,7 @@ export const FAKE_USERS: Record<string, FakeUser> = {
     mustChangePassword: false,
     roleCode: 'ACCOUNTANT',
     roleName: 'Accountant',
-    permissions: ACCOUNTANT_PERMISSIONS,
+    permissions: [...ACCOUNTANT_PERMISSIONS, ...ACCOUNTANT_REPORTING_PERMISSIONS],
   },
   'new.staff@hakoremfarms.com': {
     id: '019a7a86-9d07-7e52-a1c3-6a4f1d0c2b90',
@@ -767,6 +822,8 @@ export interface FakeRequest {
   headers: Record<string, string>;
   /** The parsed JSON body, or undefined. */
   body: unknown;
+  /** The host the request was sent to, for example `127.0.0.1:4174`, when the caller knows it. */
+  host?: string;
 }
 
 export interface FakeResponse {
@@ -802,11 +859,25 @@ interface Challenge {
  * seeded staff roles.
  */
 export const FAKE_INVESTORS: Record<string, FakeUser> = {
+  // Since 2.63.0 an investor never signs in on a password alone: Esi has set up her authenticator
+  // (TOTP_REQUIRED), and Kofi signs in for the first time (TOTP_ENROLMENT_REQUIRED).
   'esi.bonsu@example.com': {
     id: '019a7a90-5e1d-7c2a-9b44-2f6d1e8a3c07',
     displayName: 'Esi Bonsu',
     password: 'Cocoa-Harvest-2026!',
+    totp: true,
+    mustChangePassword: false,
+    roleCode: 'INVESTOR',
+    roleName: 'Investor',
+    permissions: [],
+    realm: 'INVESTOR',
+  },
+  'kofi.asare@example.com': {
+    id: '019a7a90-6c2e-7d3b-8a55-3e7f2f9b4d18',
+    displayName: 'Kofi Asare',
+    password: 'Shea-Butter-Hills-2026!',
     totp: false,
+    mustEnrolTotp: true,
     mustChangePassword: false,
     roleCode: 'INVESTOR',
     roleName: 'Investor',
@@ -913,12 +984,21 @@ export interface FakeAuthServer {
    * The 403 `STEP_UP_REQUIRED` answer for an operation the contract marks "Requires step-up", when the
    * session behind the jar has not stepped up in the last five minutes; otherwise null.
    */
-  stepUpRefusal(jar: CookieJar, operationId: string): FakeResponse | null;
+  stepUpRefusal(jar: CookieJar, operationId: string, always?: boolean): FakeResponse | null;
   /** The fake's clock. `set` and `advance` keep it beside Playwright's or Vitest's. */
   clock: { now(): number; set(ms: number): void; advance(ms: number): void };
 }
 
-export function createFakeAuthServer(): FakeAuthServer {
+export interface FakeAuthOptions {
+  /**
+   * The investor portal's host, as the API's `INVESTOR_PORTAL_HOST` (2.63.0): `loginInvestor` is refused
+   * on any other host, and `loginStaff` on this one, with 401 `UNAUTHENTICATED` before any password is
+   * checked. Unset (unit tests, development), nothing is refused for its host.
+   */
+  investorPortalHost?: string;
+}
+
+export function createFakeAuthServer(options: FakeAuthOptions = {}): FakeAuthServer {
   let offset = 0;
   const now = () => Date.now() + offset;
   const sessions: Record<string, ServerSession> = {};
@@ -1172,6 +1252,12 @@ export function createFakeAuthServer(): FakeAuthServer {
       const operation = FAKE_AUTH_ROUTES[route as keyof typeof FAKE_AUTH_ROUTES];
       if (operation === undefined) return null;
       const body = (request.body ?? {}) as Record<string, string>;
+      const portal = options.investorPortalHost;
+      if (portal !== undefined && request.host !== undefined) {
+        const onPortal = request.host === portal;
+        if (operation === 'loginInvestor' && !onPortal) return UNAUTHENTICATED();
+        if (operation === 'loginStaff' && onPortal) return UNAUTHENTICATED();
+      }
       switch (operation) {
         case 'loginStaff':
           return loginStaff(body as { identifier: string; password: string }, jar);
@@ -1229,8 +1315,10 @@ export function createFakeAuthServer(): FakeAuthServer {
         }
       }
     },
-    stepUpRefusal(jar, operationId) {
-      if (!STEP_UP_OPERATIONS.has(operationId)) return null;
+    stepUpRefusal(jar, operationId, always = false) {
+      // `always`: the operation asks for a step-up on this request only, as `runReport` does for a bulk
+      // export (2.54.0), decided when asked.
+      if (!always && !STEP_UP_OPERATIONS.has(operationId)) return null;
       const entry = authenticate(jar);
       if (!entry) return null;
       const at = entry[1].steppedUpAt;

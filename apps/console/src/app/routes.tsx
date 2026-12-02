@@ -303,12 +303,63 @@ export const protectedRoutes: RouteObject[] = [
             ),
             handle: back('rpt.report.read', 'reports'),
           },
+          // 2.54.0: the person's own report files; a scheduled report's notification opens one.
+          {
+            path: 'runs',
+            element: lazyScreen(() =>
+              import('../reports/ReportRunScreens').then((m) => m.ReportRunsScreen),
+            ),
+            handle: back('rpt.report.read', 'reportRuns'),
+          },
+          {
+            path: 'runs/:id',
+            element: lazyScreen(() =>
+              import('../reports/ReportRunScreens').then((m) => m.ReportRunScreen),
+            ),
+            handle: back('rpt.report.read', 'reportRun'),
+          },
           {
             path: ':report',
             element: lazyScreen(() =>
               import('../reports/ReportScreens').then((m) => m.ReportScreen),
             ),
             handle: back('rpt.report.read', 'report'),
+          },
+        ],
+      },
+      // 2.62.0: a locked month's journal lines as one file for the accountant's own package.
+      {
+        path: 'accounting-exports',
+        element: lazyScreen(() =>
+          import('../reports/AccountingExportsScreen').then((m) => m.AccountingExportsScreen),
+        ),
+        handle: back('api.accounting_export.read', 'accountingExports'),
+      },
+      // 2.60.0 and 2.61.0: the public API's integrations, their keys and webhooks.
+      {
+        path: 'integrations',
+        handle: back('api.integration.read', 'integrations'),
+        children: [
+          {
+            index: true,
+            element: lazyScreen(() =>
+              import('../integrations/IntegrationScreens').then((m) => m.IntegrationsScreen),
+            ),
+            handle: back('api.integration.read', 'integrations'),
+          },
+          {
+            path: 'new',
+            element: lazyScreen(() =>
+              import('../integrations/IntegrationScreens').then((m) => m.IntegrationCreateScreen),
+            ),
+            handle: back('api.integration.manage', 'integrationNew'),
+          },
+          {
+            path: ':id',
+            element: lazyScreen(() =>
+              import('../integrations/IntegrationScreens').then((m) => m.IntegrationScreen),
+            ),
+            handle: back('api.integration.read', 'integration'),
           },
         ],
       },

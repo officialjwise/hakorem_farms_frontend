@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { defineConfig, loadEnv } from 'vite';
 import type { Connect, Plugin } from 'vite';
 import { INVESTOR_DOCUMENT } from './src/investor/entry.ts';
+import { assertPortalCallsItsOwnHost } from './src/investor/ownAddress.ts';
 import { assertSwitchesAllowed } from './src/requested/switch.ts';
 import { buildDefines, INVESTOR_COOKIE, MOCK_PATH, mockProxy } from './vite.shared.ts';
 
@@ -50,11 +51,13 @@ const portalFiles: Plugin = {
 
 const proxy = mockProxy(INVESTOR_COOKIE);
 
-export default defineConfig(({ mode }) => {
+export default defineConfig(({ mode, command }) => {
   const env = loadEnv(mode, process.cwd(), '');
   // The same rule as the console's (ADR 0046): a switch only in a build against the mock. The portal
   // calls no requested operation, so its builds leave HK_REQUESTED_CONTRACT unset.
   assertSwitchesAllowed(env['HK_REQUESTED_CONTRACT'], env['HK_API_BASE_URL']);
+  // The API signs investors in only on the portal's own address (2.63.0): a path, never another host.
+  if (command === 'build') assertPortalCallsItsOwnHost(env['HK_API_BASE_URL']);
   return {
     plugins: [react(), tailwindcss(), portalFiles],
     define: buildDefines(env, mode),

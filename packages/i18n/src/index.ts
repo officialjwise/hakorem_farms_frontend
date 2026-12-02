@@ -12,6 +12,7 @@ import type approvalsNs from '../locales/en/approvals.json';
 import type billingNs from '../locales/en/billing.json';
 import type buyingNs from '../locales/en/buying.json';
 import type payablesNs from '../locales/en/payables.json';
+import type integrationsNs from '../locales/en/integrations.json';
 import type wholesaleNs from '../locales/en/wholesale.json';
 import type driverNs from '../locales/en/driver.json';
 import type fulfilmentNs from '../locales/en/fulfilment.json';
@@ -79,6 +80,7 @@ export const NAMESPACES = [
   'fulfilment',
   'driver',
   'refusals',
+  'integrations',
 ] as const;
 export type Namespace = (typeof NAMESPACES)[number];
 
@@ -119,6 +121,7 @@ export const catalogue: Record<
     fulfilment: () => import('../locales/en/fulfilment.json'),
     driver: () => import('../locales/en/driver.json'),
     refusals: () => import('../locales/en/refusals.json'),
+    integrations: () => import('../locales/en/integrations.json'),
   },
 };
 
@@ -200,6 +203,7 @@ declare module 'i18next' {
       posScreens: typeof posScreensNs;
       buying: typeof buyingNs;
       payables: typeof payablesNs;
+      integrations: typeof integrationsNs;
       wholesale: typeof wholesaleNs;
       fulfilment: typeof fulfilmentNs;
       driver: typeof driverNs;

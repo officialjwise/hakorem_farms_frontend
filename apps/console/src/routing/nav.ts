@@ -1,4 +1,6 @@
 import {
+  BookOpenCheck,
+  Cable,
   ArrowLeftRight,
   Banknote,
   Beef,
@@ -272,6 +274,12 @@ export const BACK_OFFICE_GROUPS: readonly NavGroup[] = [
     items: [
       { key: 'reports', path: '/reports', permission: 'rpt.report.read', icon: ChartColumn },
       {
+        key: 'accountingExports',
+        path: '/accounting-exports',
+        permission: 'api.accounting_export.read',
+        icon: BookOpenCheck,
+      },
+      {
         key: 'exceptions',
         path: '/exceptions',
         permission: 'rpt.exceptions.read',
@@ -297,6 +305,12 @@ export const BACK_OFFICE_GROUPS: readonly NavGroup[] = [
         icon: MonitorSmartphone,
       },
       { key: 'audit', path: '/audit', permission: 'aud.audit.read', icon: ScrollText },
+      {
+        key: 'integrations',
+        path: '/integrations',
+        permission: 'api.integration.read',
+        icon: Cable,
+      },
     ],
   },
   {

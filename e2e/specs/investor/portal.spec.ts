@@ -12,14 +12,24 @@ import { CONSOLE_URL, INVESTOR_URL } from '../../support/hosts';
 const at = (origin: string, path: string) =>
   new RegExp(`^${origin.replace(/[.]/g, '\\.')}${path}(\\?.*)?$`);
 
-/** The fake's investor (fakeAuthServer.ts, FAKE_INVESTORS). */
+/** The fake's investor, who has set up her authenticator (fakeAuthServer.ts, FAKE_INVESTORS). */
 const INVESTOR = { identifier: 'esi.bonsu@example.com', password: 'Cocoa-Harvest-2026!' };
+/** The fake's investor signing in for the first time: the portal sets up his authenticator. */
+const NEW_INVESTOR = { identifier: 'kofi.asare@example.com', password: 'Shea-Butter-Hills-2026!' };
 
-/** Signs the investor in on the portal's own host, from `path` there. */
+/** The code step every investor sign-in ends with (2.63.0): never a password alone. */
+async function enterCode(page: Page) {
+  await expect(page.getByRole('heading', { level: 1, name: 'Enter your code' })).toBeVisible();
+  await page.getByLabel(/^code/i).fill(TOTP_CODE);
+  await page.getByRole('button', { name: 'Verify' }).click();
+}
+
+/** Signs the investor in on the portal's own host, from `path` there: password, then code. */
 async function signInAsInvestor(page: Page, path = '/') {
   await page.goto(path);
   await expect(page).toHaveURL(at(INVESTOR_URL, '/login'));
   await submitLogin(page, INVESTOR);
+  await enterCode(page);
   await expect(page.getByRole('heading', { level: 1, name: 'Your investment' })).toBeVisible();
 }
 
@@ -94,6 +104,99 @@ for (const scheme of ['light', 'dark'] as const) {
   });
 }
 
+test.describe('an investor signs in with an authenticator code, on the portal only (2.63.0)', () => {
+  test('a first sign-in sets up the authenticator; every later one asks for a code', async ({
+    page,
+    api,
+  }) => {
+    await page.goto('/login');
+    await expect(page.getByText('HaKorem Farms investors')).toBeVisible();
+    await expect(page.getByText(/six-digit code from your authenticator app/)).toBeVisible();
+    await submitLogin(page, NEW_INVESTOR);
+    // The password alone opens nothing: the portal sets up the authenticator first.
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Set up two-step sign-in' }),
+    ).toBeVisible();
+    await expect(page.getByText(/^Investors sign in with a code/)).toBeVisible();
+    await expect(page.getByRole('img', { name: /QR code that adds HaKorem Farms/ })).toBeVisible();
+    await expect(page.getByText('JBSW Y3DP EHPK 3PXP')).toBeVisible();
+    await expectNoAxeViolations(page);
+    await expectNoHorizontalScroll(page);
+
+    // A wrong first code stays on screen in words; the key stays too.
+    await page.getByLabel(/^code/i).fill('000000');
+    await page.getByRole('button', { name: 'Turn on two-step sign-in' }).click();
+    await expect(page.getByRole('alert')).toContainText('That code is wrong');
+    await expect(page.getByText('JBSW Y3DP EHPK 3PXP')).toBeVisible();
+
+    await page.getByLabel(/^code/i).fill(TOTP_CODE);
+    await page.getByRole('button', { name: 'Turn on two-step sign-in' }).click();
+    await expect(
+      page.getByRole('list', { name: 'Recovery codes' }).getByRole('listitem'),
+    ).toHaveCount(8);
+    await expectNoAxeViolations(page);
+    await page.getByRole('checkbox', { name: 'I have kept these codes somewhere safe' }).check();
+    await page.getByRole('button', { name: 'Continue to HaKorem Farms' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Your investment' })).toBeVisible();
+    await expect(page.getByText('Signed in as Kofi Asare')).toBeVisible();
+
+    // Signed out, the next sign-in asks for the code from the app.
+    await page.getByRole('button', { name: 'Sign out' }).click();
+    await expect(page).toHaveURL(at(INVESTOR_URL, '/login'));
+    await submitLogin(page, NEW_INVESTOR);
+    await expect(page.getByRole('heading', { level: 1, name: 'Enter your code' })).toBeVisible();
+    await page.getByLabel(/^code/i).fill('000000');
+    await page.getByRole('button', { name: 'Verify' }).click();
+    await expect(page.getByRole('alert')).toContainText('That code is wrong');
+    await expectNoAxeViolations(page);
+    await page.getByLabel(/^code/i).fill(TOTP_CODE);
+    await page.getByRole('button', { name: 'Verify' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Your investment' })).toBeVisible();
+
+    // Every request went to the portal's own host, the sign-in steps included.
+    const sent = api.log.map((e) => `${e.method} ${e.path}`);
+    expect(sent).toContain('POST /auth/investor/login');
+    expect(sent).toContain('POST /auth/totp/enrol');
+    expect(sent).toContain('POST /auth/totp/confirm');
+    expect(sent).toContain('POST /auth/totp/verify');
+  });
+
+  test('the API takes an investor sign-in only on the portal’s host, and a staff one only off it', async ({
+    page,
+  }) => {
+    const signIn = (path: string, body: Record<string, string>) =>
+      page.evaluate(
+        async ([url, payload]) => {
+          const response = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+          });
+          return {
+            status: response.status,
+            code: ((await response.json()) as { error?: { code?: string } }).error?.code,
+          };
+        },
+        [path, body] as const,
+      );
+    // On the console's host: the investor's sign-in is refused before any password is checked.
+    await page.goto(`${CONSOLE_URL}/login`);
+    expect(await signIn('/mock/auth/investor/login', INVESTOR)).toEqual({
+      status: 401,
+      code: 'UNAUTHENTICATED',
+    });
+    // On the portal's host: the staff sign-in is refused the same way.
+    await page.goto(`${INVESTOR_URL}/login`);
+    expect(await signIn('/mock/auth/staff/login', USERS.cashier)).toEqual({
+      status: 401,
+      code: 'UNAUTHENTICATED',
+    });
+    // And each on its own host goes on to the next step.
+    const own = await signIn('/mock/auth/investor/login', INVESTOR);
+    expect(own.status).toBe(200);
+  });
+});
+
 test('each host answers only its own document', async ({ request }) => {
   const title = async (url: string) => {
     const response = await request.get(url);
@@ -120,6 +223,7 @@ test('a session is its own host’s: neither sign-in reaches the other host', as
 
   // The investor signs in on the portal: the console still holds only the owner's session.
   await submitLogin(page, INVESTOR);
+  await enterCode(page);
   await expect(page.getByRole('heading', { level: 1, name: 'Your investment' })).toBeVisible();
   await page.goto(`${CONSOLE_URL}/`);
   await expect(page).toHaveURL(`${CONSOLE_URL}/`);

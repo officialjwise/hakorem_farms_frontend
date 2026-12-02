@@ -35,7 +35,7 @@ import {
   type CookieJar,
   type FakeAuthServer,
 } from '../../apps/console/src/test/fakeAuthServer';
-import { CONSOLE_URL } from './hosts';
+import { CONSOLE_URL, INVESTOR_URL } from './hosts';
 
 /** One broken rule of an error envelope, as the contract's `ErrorDetail` writes it. */
 type ErrorDetail = components['schemas']['ErrorDetail'];
@@ -96,7 +96,10 @@ export type Outcome =
   | 'requested-403';
 
 export class FakeApi {
-  readonly server: FakeAuthServer = createFakeAuthServer();
+  /** The API is configured with the portal's host (2.63.0): each sign-in is refused on the other's. */
+  readonly server: FakeAuthServer = createFakeAuthServer({
+    investorPortalHost: new URL(INVESTOR_URL).host,
+  });
   /** This browser's cookies for the API, one jar per host the page was served from (ADR 0058). */
   private readonly jars = new Map<string, CookieJar>();
 
@@ -196,6 +199,18 @@ export class FakeApi {
     this.requested.unshift({ operation, pattern, answer, status });
   }
 
+  private readonly stepUpsWhen = new Map<string, (request: unknown) => boolean>();
+
+  /**
+   * Asks for a fresh step-up on the requests this says, as the API decides it when asked: `runReport`
+   * for a bulk export (the customer list, or any report above 100 rows; 2.54.0), never for the screen.
+   */
+  requireStepUpWhen(operationId: string, when: (request: unknown) => boolean): void {
+    if (!(operationId in operationManifest))
+      throw new Error(`${operationId} is not in the contract.`);
+    this.stepUpsWhen.set(operationId, when);
+  }
+
   /** Asks Prism for one of the operation's own documented answers, for example `code=202`. */
   prefer(operationId: string, value: string): void {
     this.prefers.set(operationId, value);
@@ -254,6 +269,7 @@ export class FakeApi {
         path,
         headers: await request.allHeaders(),
         body: text === '' ? undefined : (JSON.parse(text) as unknown),
+        host: url.host,
       },
       jar,
     );
@@ -298,7 +314,12 @@ export class FakeApi {
       record('prism-403');
       return route.continue({ headers: { ...request.headers(), prefer: 'code=403' } });
     }
-    const refusal = this.server.stepUpRefusal(jar, operation.id);
+    const stepUpWhen = this.stepUpsWhen.get(operation.id);
+    const refusal = this.server.stepUpRefusal(
+      jar,
+      operation.id,
+      stepUpWhen !== undefined && stepUpWhen(text === '' ? null : (JSON.parse(text) as unknown)),
+    );
     if (refusal !== null) {
       record('step-up-403');
       return route.fulfill({

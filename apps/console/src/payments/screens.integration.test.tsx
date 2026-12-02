@@ -43,7 +43,7 @@ describe('the payment checks', () => {
     ).toHaveAttribute('href', `/reconciliation/${BREAK}`);
   });
 
-  it('a check unmatched at settlement offers suspense or a note to the Owner, and the payment behind it', async () => {
+  it('a check unmatched at settlement, its amount, the payment behind it and its waiting resolution', async () => {
     await renderApp(`/reconciliation/${BREAK}`, await signedIn('owner'));
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Settled, but no payment of ours' }),
@@ -51,23 +51,33 @@ describe('the payment checks', () => {
     expect(
       screen.getByText('Settled by Paystack as T7730994017 but no payment in our records'),
     ).toBeVisible();
-    expect(screen.getByText('GH₵180.00')).toBeVisible();
+    // The check's amount, and again in the waiting request's own.
+    expect(screen.getAllByText('GH₵180.00')).toHaveLength(2);
     expect(screen.getByRole('link', { name: 'Open the payment' })).toHaveAttribute(
       'href',
       '/payments/019a7aee-96e6-70cd-a606-15ae3f578e8c',
     );
-    expect(screen.getByRole('button', { name: 'Hold the money in suspense' })).toBeEnabled();
-    expect(screen.getByRole('button', { name: 'Mark resolved' })).toBeEnabled();
-    // Not an unverified tender: nothing to confirm and nothing to mark not received.
+    // Its resolution already waits (CR-067, 2.59.0): the check says so, read from the record itself,
+    // and offers nothing more to ask until it is decided.
+    const waiting = alertWith('Resolving this check waits for approval') as HTMLElement;
+    expect(waiting).toHaveTextContent('Resolve settlement not found of GH₵180.00');
+    expect(waiting).toHaveTextContent('Asked by Yaw Agyeman');
+    expect(waiting).toHaveTextContent('A different Manager or Owner decides it');
+    expect(
+      within(waiting).getByRole('link', { name: 'Open the approval request' }),
+    ).toHaveAttribute('href', '/approvals/019a7af3-5b21-7e08-8c6d-0f3e9a71b25c');
+    expect(screen.queryByRole('button', { name: 'Hold the money in suspense' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Mark resolved' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Confirm the money arrived' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Mobile money not received' })).toBeNull();
   });
 
-  it('the Manager approves settlements but never asks for one, and is told so', async () => {
+  it('the Manager reads the waiting resolution and is offered nothing to ask', async () => {
     await renderApp(`/reconciliation/${BREAK}`, await signedIn('manager'));
-    expect(
-      await screen.findByText(/Only the Owner or the Accountant asks for a payment check/),
-    ).toBeVisible();
+    await screen.findByRole('heading', { level: 1, name: 'Settled, but no payment of ours' });
+    expect(alertWith('Resolving this check waits for approval')).toHaveTextContent(
+      'Asked by Yaw Agyeman',
+    );
     expect(screen.queryByRole('button', { name: 'Mark resolved' })).toBeNull();
   });
 
@@ -108,6 +118,10 @@ describe('a customer payment', () => {
     );
     expect(paid).toHaveTextContent('GH₵500.00');
     expect(screen.queryByRole('button', { name: 'Mobile money not received' })).toBeNull();
+    // The contract's payment has a reversal waiting (CR-067): said from the record itself.
+    expect(alertWith('Reversing this payment waits for approval')).toHaveTextContent(
+      'nothing more can be asked until it is decided',
+    );
   });
 
   it('error and denied, in words', async () => {

@@ -126,7 +126,10 @@ export function TotpEnrolScreen() {
   }
 
   return (
-    <AuthLayout title={t('enrol.title')} subtitle={t('enrol.body')}>
+    <AuthLayout
+      title={t('enrol.title')}
+      subtitle={auth.realm === 'INVESTOR' ? t('enrol.bodyInvestor') : t('enrol.body')}
+    >
       <AuthFailureView failure={startFailure} />
       {enrolment === null ? (
         startFailure === null ? (

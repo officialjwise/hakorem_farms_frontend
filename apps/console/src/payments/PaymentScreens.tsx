@@ -39,6 +39,7 @@ import { useIntentKey } from '../lib/queries';
 import { ReasonDialog } from '../lib/ReasonDialog';
 import { PageHeader } from '../lib/ScreenHeader';
 import { useStateLabels } from '../lib/states';
+import { PendingApprovalNotice, blocksAsking } from './PendingApprovalNotice';
 import { TableCard } from '../lib/TableCard';
 import { useCursorPages } from '../lib/useCursorPages';
 import { ANY, FilterSelect, countSet, param } from '../stock/filters';
@@ -241,6 +242,17 @@ interface Waiting {
   what: 'verify' | 'resolve' | 'suspense' | 'reverse';
 }
 
+/**
+ * The 202 just answered, until the record's own `pendingApproval` (CR-067) names the same request: the
+ * record is re-read after the request, and from then on its notice is the one shown, also after a reload.
+ */
+function notYetRead(
+  waiting: readonly Waiting[],
+  pending: components['schemas']['PendingApproval'] | null,
+): Waiting[] {
+  return waiting.filter((w) => w.approvalId !== pending?.approvalRequestId);
+}
+
 function WaitingNotices({ waiting }: { waiting: readonly Waiting[] }) {
   const { t } = useTranslation(['billing', 'common']);
   return (
@@ -361,7 +373,8 @@ function BreakDetail({
       </div>
       <p>{b.summary}</p>
       {about === '' ? null : <p className="text-sm text-fg-muted">{about}</p>}
-      <WaitingNotices waiting={waiting} />
+      <PendingApprovalNotice pending={b.pendingApproval} />
+      <WaitingNotices waiting={notYetRead(waiting, b.pendingApproval)} />
       <Card>
         <CardBody>
           <Facts
@@ -421,7 +434,7 @@ function BreakDetail({
             )}
           </div>
         </Alert>
-      ) : (
+      ) : blocksAsking(b.pendingApproval) ? null : (
         <BreakActions
           check={b}
           payment={payment}
@@ -699,7 +712,8 @@ export function PaymentScreen() {
               <PageHeader title={name} titleId="customer-payment-title" />
               <PaymentStatusBadge status={p.status} />
             </div>
-            <WaitingNotices waiting={waiting} />
+            <PendingApprovalNotice pending={p.pendingApproval} />
+            <WaitingNotices waiting={notYetRead(waiting, p.pendingApproval)} />
             {awaitsVerification(p) ? (
               <Alert severity="warning" title={t('customerPayment.unverifiedTitle')}>
                 {t('customerPayment.unverifiedBody')}
@@ -827,7 +841,7 @@ export function PaymentScreen() {
                 </Table>
               </TableContainer>
             )}
-            {awaitsVerification(p) ? (
+            {awaitsVerification(p) && !blocksAsking(p.pendingApproval) ? (
               <div className="flex flex-wrap gap-2">
                 <NotReceived
                   paymentId={p.id}
