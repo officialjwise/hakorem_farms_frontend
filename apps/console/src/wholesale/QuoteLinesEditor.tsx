@@ -13,6 +13,7 @@ import {
   MutationFailure,
   Select,
 } from '@hakorem/ui';
+import { useAuth } from '../auth/AuthProvider';
 import { useApiMutation } from '../data/api';
 import { useStateLabels } from '../lib/states';
 import { newRecordId } from '../lib/clientId';
@@ -118,12 +119,19 @@ export function QuoteLinesEditor({
   checked: boolean;
 }) {
   const { t } = useTranslation(['wholesale', 'common']);
+  const auth = useAuth();
   const resolve = useApiMutation('resolvePrices');
+  // A price lookup names its channel, and the API answers only a channel the person sells on at the
+  // branch (2.63.0): a quote's lines are looked up on QUOTE, which needs quo.quote.create. Someone
+  // without it is never offered the lookup; a branch where they hold no quoting grant answers 403,
+  // which stays on screen in words.
+  const canPrice = auth.can('mdm.price.resolve') && auth.can('quo.quote.create');
   const failure = useStateLabels({
     loading: t('lines.pricing'),
     emptyTitle: t('lines.notPriced'),
     errorTitle: t('lines.notPriced'),
     deniedTitle: t('lines.priceDenied'),
+    deniedDescription: t('lines.priceDeniedBody'),
   });
   const set = (key: string, next: Partial<DraftQuoteLine>) =>
     onChange(lines.map((line) => (line.key === key ? { ...line, ...next } : line)));
@@ -198,16 +206,21 @@ export function QuoteLinesEditor({
           <Plus aria-hidden="true" />
           {t('lines.add')}
         </Button>
-        <Button
-          variant="secondary"
-          onClick={price}
-          loading={resolve.isPending}
-          loadingLabel={t('lines.pricing')}
-          disabled={ready.length === 0 || branchId === null}
-        >
-          {t('lines.price')}
-        </Button>
+        {canPrice ? (
+          <Button
+            variant="secondary"
+            onClick={price}
+            loading={resolve.isPending}
+            loadingLabel={t('lines.pricing')}
+            disabled={ready.length === 0 || branchId === null}
+          >
+            {t('lines.price')}
+          </Button>
+        ) : null}
       </div>
+      {canPrice ? null : (
+        <p className="text-control-sm text-fg-muted">{t('lines.priceNotOffered')}</p>
+      )}
     </section>
   );
 }

@@ -739,3 +739,39 @@ test.describe('who may do what (the owner, 2026-11-18)', () => {
     await expectNoAxeViolations(page);
   });
 });
+
+test.describe('a price lookup on a channel the person does not sell on (2.63.0)', () => {
+  test('the 403 stays on screen in words, and the agreed prices can still be typed', async ({
+    page,
+    api,
+  }) => {
+    seedEggs(api);
+    api.rewrite('listCustomers', (body) => pageOf(body, [chopBar(first<S['Customer']>(body))]));
+    api.refuse(
+      'resolvePrices',
+      403,
+      'FORBIDDEN',
+      'You do not sell on channel QUOTE at this branch.',
+    );
+
+    await signInWithTotp(page, USERS.owner, '/quotes/new');
+    await expect(page.getByRole('heading', { name: 'New quote' })).toBeVisible();
+    const line1 = page.getByRole('heading', { name: 'Line 1' }).locator('..').locator('..');
+    await line1.getByRole('combobox', { name: /^Product/ }).fill('Eggs');
+    await page.getByRole('option', { name: /^Eggs, big/ }).click();
+    await line1.getByRole('combobox', { name: /^Sold by/ }).click();
+    await page.getByRole('option', { name: /^Crate/ }).click();
+    await line1.getByLabel(/^How many, in crate/).fill('12');
+
+    const asked = page.waitForRequest(posted('/pricing/resolve'));
+    await page.getByRole('button', { name: "Get the API's prices" }).click();
+    expect(((await asked).postDataJSON() as S['PriceResolveRequest']).channel).toBe('QUOTE');
+    const refusal = page.getByRole('alert').filter({ hasText: "this quote's branch" });
+    await expect(refusal).toBeVisible();
+    await expect(refusal).toContainText('quo.quote.create');
+    // The form is still whole: the agreed price can be typed by hand.
+    await expect(line1.getByLabel(/^Agreed price/)).toBeEditable();
+    await expectNoHorizontalScroll(page);
+    await expectNoAxeViolations(page);
+  });
+});
