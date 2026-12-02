@@ -1,6 +1,7 @@
 import { expect, test } from '../../support/test';
 import { expectNoAxeViolations, expectNoHorizontalScroll } from '../../support/helpers';
 import { fillDetails, refusePhotos, throttle3G, withCart } from '../../support/shop';
+import { SHOP_PAGES } from '../../support/shopRoutes';
 
 test.beforeEach(async ({ context }) => {
   await refusePhotos(context);
@@ -241,14 +242,8 @@ test.describe('theme on <html>, server side (ADR 0015)', () => {
 for (const scheme of ['light', 'dark'] as const) {
   test.describe(`axe, ${scheme} theme`, () => {
     test.use({ colorScheme: scheme });
-    for (const path of [
-      '/',
-      '/c/meat',
-      '/search?q=goat',
-      '/p/goat-meat-15-kg-pack',
-      '/checkout',
-      '/nowhere',
-    ]) {
+    // Every page the shop serves (F13: the list is held to the app folder), and one that is not there.
+    for (const path of [...Object.values(SHOP_PAGES), '/nowhere']) {
       test(`${path}`, async ({ page }) => {
         await page.goto(path);
         await page.getByRole('main').waitFor();

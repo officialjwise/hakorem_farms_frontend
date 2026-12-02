@@ -2,6 +2,7 @@ import type { BrowserContext, Page, Route } from '@playwright/test';
 import { expect, test } from '../../support/test';
 import { expectNoAxeViolations, expectNoHorizontalScroll } from '../../support/helpers';
 import { EXAMPLE_CART, fillDetails, refusePhotos, throttle3G, withCart } from '../../support/shop';
+import { TRACKING_TOKEN } from '../../support/shopRoutes';
 
 /**
  * Paying by card at the shop's checkout (contract 2.30.0, `placeOrder`). The order is placed and the API
@@ -21,7 +22,6 @@ const WRONG_PAGE = 'https://checkout.paystack.com.evil.example/0peioxfhpn2f4h1';
 const ORIGIN = 'http://localhost:3100';
 /** Prism's `placeOrder` example: the order placed and its tracking token, as the 503 names them too. */
 const ORDER_NO = 'SO-2026-DDW-004216';
-const TRACKING_TOKEN = 'trk_EXAMPLE-tracking-link-not-a-real-token-0001';
 const TRACK = '**/shop/orders/track/*';
 
 type Placement = { key: string | undefined; body: unknown };
