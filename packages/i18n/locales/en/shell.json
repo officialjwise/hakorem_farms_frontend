@@ -85,6 +85,8 @@
     "allSent": "All sent",
     "waiting_one": "{{count}} to send",
     "waiting_other": "{{count}} to send",
+    "attention_one": "{{count}} record needs a manager",
+    "attention_other": "{{count}} records need a manager",
     "till": "{{register}}",
     "tillShift": "{{register}}, {{cashier}}'s shift",
     "signOutWaiting_one": "{{count}} record on this device is not sent yet. It stays here and is sent when someone signs in on this till.",

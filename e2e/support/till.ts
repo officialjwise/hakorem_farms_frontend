@@ -86,6 +86,11 @@ export interface TillServerOptions {
   products?: (products: Record<string, unknown>[]) => Record<string, unknown>[];
   /** CR-050, requested: the supervisors signed in at the branch. The manager, unless a test says none. */
   witnesses?: { id: string; displayName: string }[];
+  /**
+   * The stock or price exceptions the server records against a sale (OFFLINE_SYNC 7): a sale with any comes
+   * back `APPLIED_WITH_EXCEPTION`, recorded all the same.
+   */
+  exceptions?: (sale: SentSale) => { kind: string; summary: string }[];
 }
 
 /** The reasons 2.5.0 fits to each kind (A-273 (c)), which the pack's example does not all carry. */
@@ -302,6 +307,7 @@ export function installTillServer(
       shiftId: batch.shiftId,
       results: batch.sales.map((sale) => {
         const first = server.applied.get(sale.id);
+        const exceptions = options.exceptions?.(sale) ?? [];
         const receiptNo = first ?? `RCP-2026-DDW-T1-00${String((receipt += 1))}`;
         if (first === undefined) {
           server.applied.set(sale.id, receiptNo);
@@ -310,11 +316,16 @@ export function installTillServer(
         return {
           clientSaleId: sale.id,
           deviceCounter: sale.deviceCounter,
-          outcome: first === undefined ? 'APPLIED' : 'DUPLICATE',
+          outcome:
+            first !== undefined
+              ? 'DUPLICATE'
+              : exceptions.length > 0
+                ? 'APPLIED_WITH_EXCEPTION'
+                : 'APPLIED',
           orderId: sale.id,
           orderNo: `SO-2026-DDW-00${String(4300 + sale.deviceCounter)}`,
           receiptNo,
-          exceptions: [],
+          exceptions,
         };
       }),
       cashMovementResults: [],
