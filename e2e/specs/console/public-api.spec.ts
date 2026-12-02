@@ -158,7 +158,7 @@ test.describe('the public API', () => {
     await expectNoHorizontalScroll(page);
     await history.getByRole('button', { name: 'Send ord.OrderPlaced again' }).click();
     await confirmStepUp(page);
-    await expect(history.getByText('Sent again')).toBeVisible();
+    await expect(history.getByText('Sent again', { exact: true })).toBeVisible();
     const resent = api.log.filter((e) => e.operationId === 'redeliverWebhook');
     expect(resent.map((e) => e.outcome)).toEqual(['step-up-403', 'prism']);
   });
