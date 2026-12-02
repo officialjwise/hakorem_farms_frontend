@@ -1,5 +1,6 @@
 import {
   BookOpenCheck,
+  Cable,
   ArrowLeftRight,
   Banknote,
   Beef,
@@ -304,6 +305,12 @@ export const BACK_OFFICE_GROUPS: readonly NavGroup[] = [
         icon: MonitorSmartphone,
       },
       { key: 'audit', path: '/audit', permission: 'aud.audit.read', icon: ScrollText },
+      {
+        key: 'integrations',
+        path: '/integrations',
+        permission: 'api.integration.read',
+        icon: Cable,
+      },
     ],
   },
   {

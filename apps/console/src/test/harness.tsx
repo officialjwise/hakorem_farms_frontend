@@ -81,6 +81,7 @@ export async function renderApp(
       'billing',
       'buying',
       'payables',
+      'integrations',
       'wholesale',
       'refusals',
       'exceptions',

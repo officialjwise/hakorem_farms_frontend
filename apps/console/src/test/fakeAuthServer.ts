@@ -643,6 +643,8 @@ const OWNER_REPORTING_AND_API_PERMISSIONS = [
   'api.integration.manage',
   'api.webhook.read',
   'api.webhook.manage',
+  'iam.api_credential.read',
+  'iam.api_credential.manage',
   'api.accounting_export.read',
   'api.accounting_export.create',
   'fin.period.read',
@@ -656,6 +658,8 @@ const MANAGER_REPORTING_AND_API_PERMISSIONS = [
   'api.integration.manage',
   'api.webhook.read',
   'api.webhook.manage',
+  'iam.api_credential.read',
+  'iam.api_credential.manage',
 ];
 const ACCOUNTANT_REPORTING_PERMISSIONS = [
   'rpt.schedule.read',

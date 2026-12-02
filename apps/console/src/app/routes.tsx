@@ -335,6 +335,34 @@ export const protectedRoutes: RouteObject[] = [
         ),
         handle: back('api.accounting_export.read', 'accountingExports'),
       },
+      // 2.60.0 and 2.61.0: the public API's integrations, their keys and webhooks.
+      {
+        path: 'integrations',
+        handle: back('api.integration.read', 'integrations'),
+        children: [
+          {
+            index: true,
+            element: lazyScreen(() =>
+              import('../integrations/IntegrationScreens').then((m) => m.IntegrationsScreen),
+            ),
+            handle: back('api.integration.read', 'integrations'),
+          },
+          {
+            path: 'new',
+            element: lazyScreen(() =>
+              import('../integrations/IntegrationScreens').then((m) => m.IntegrationCreateScreen),
+            ),
+            handle: back('api.integration.manage', 'integrationNew'),
+          },
+          {
+            path: ':id',
+            element: lazyScreen(() =>
+              import('../integrations/IntegrationScreens').then((m) => m.IntegrationScreen),
+            ),
+            handle: back('api.integration.read', 'integration'),
+          },
+        ],
+      },
       // F12: the daily exception report, what went wrong on a day.
       {
         path: 'exceptions',
