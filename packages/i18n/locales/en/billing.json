@@ -496,7 +496,8 @@
       "suspense": "Holding the money in suspense waits for approval",
       "reverse": "Marking the mobile money not received waits for approval",
       "body": "Nothing has changed yet. A different Owner or Manager decides it in Approvals.",
-      "open": "Open the approval request"
+      "open": "Open the approval request",
+      "reverseOther": "Reversing this payment waits for approval"
     }
   },
   "customerPayment": {
@@ -561,5 +562,26 @@
     "reversing": "Sending for approval",
     "notReversed": "The payment was not marked not received",
     "deniedReverse": "You cannot reverse a payment"
+  },
+  "pending": {
+    "amount": "Amount",
+    "askedBy": "Asked by {{name}},",
+    "waitsOn": "A different {{roles}} decides it: never the person who asked.",
+    "or": " or ",
+    "nobody": "Nobody else at this branch can decide it yet. The Owner can give the approving role to someone who did not ask.",
+    "expires": "Expires",
+    "nothingYet": "Nothing has changed yet, and nothing more can be asked until it is decided.",
+    "expiredTitle": "The request expired without a decision",
+    "expiredBody": "Nothing changed. It can be asked again.",
+    "role": {
+      "OWNER": "Owner",
+      "MANAGER": "Manager",
+      "ACCOUNTANT": "Accountant",
+      "STOREKEEPER": "Storekeeper",
+      "CASHIER": "Cashier",
+      "SALES": "Sales",
+      "FARM_HAND": "Farm hand",
+      "DRIVER": "Driver"
+    }
   }
 }

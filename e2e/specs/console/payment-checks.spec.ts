@@ -24,9 +24,15 @@ const APPROVAL = '019a7ae7-b3af-7d28-9260-db5426ee5432';
 type Body = Record<string, unknown>;
 
 /** The contract's unverified break, read on its own, and the tender behind it, not yet confirmed. */
-function unverifiedTender(api: FakeApi, status: 'PENDING' | 'FAILED' = 'PENDING') {
+function unverifiedTender(
+  api: FakeApi,
+  status: 'PENDING' | 'FAILED' = 'PENDING',
+  pending: { check?: Body | null; payment?: Body | null } = {},
+) {
   api.rewrite('getReconciliationBreak', (body) => ({
     ...(body as Body),
+    // Nothing waits unless the test says so (the contract's example shows one waiting, CR-067).
+    pendingApproval: pending.check ?? null,
     id: BREAK,
     kind: 'UNVERIFIED_PAYMENT',
     payment: { id: PAYMENT, paymentNo: 'PAY-2026-DDW-021911' },
@@ -36,6 +42,7 @@ function unverifiedTender(api: FakeApi, status: 'PENDING' | 'FAILED' = 'PENDING'
   }));
   api.rewrite('getPayment', (body) => ({
     ...(body as Body),
+    pendingApproval: pending.payment ?? null,
     id: PAYMENT,
     paymentNo: 'PAY-2026-DDW-021911',
     status,
@@ -68,6 +75,84 @@ async function checkEveryLook(page: Page) {
 }
 
 const bodyOf = (request: Request) => request.postDataJSON() as Body;
+
+/** A waiting request as the record names it (CR-067, 2.59.0): roles, never people, decide it. */
+function waitingRequest(
+  kind: 'PAYMENT_REVERSAL' | 'RECONCILIATION_BREAK',
+  action: string,
+  status: 'PENDING' | 'EXPIRED' = 'PENDING',
+): Body {
+  return {
+    approvalRequestId: APPROVAL,
+    kind,
+    status,
+    action,
+    summary: 'Mobile money tender PAY-2026-DDW-021911 for GH₵250.00',
+    amountPesewas: 25000,
+    currency: 'GHS',
+    requestedBy: { id: '019a7ae7-0000-7000-8000-000000000001', displayName: 'Akosua Mensah' },
+    requestedAt: '2026-12-01T10:15:00Z',
+    expiresAt: null,
+    waitsOn: {
+      permission:
+        kind === 'PAYMENT_REVERSAL' ? 'pay.reversal.approve' : 'pay.reconciliation.approve',
+      roleCodes: ['MANAGER', 'OWNER'],
+      requesterCanDecide: false,
+    },
+  };
+}
+
+test.describe('a request waiting on the payment, read from the record (CR-067)', () => {
+  test('the check names its waiting confirmation after a reload, and asks nothing more', async ({
+    page,
+    api,
+  }) => {
+    unverifiedTender(api, 'PENDING', {
+      check: waitingRequest('RECONCILIATION_BREAK', 'CONFIRM_RECEIVED'),
+    });
+    await signInWithTotp(page, USERS.owner, `/reconciliation/${BREAK}`);
+    const notice = page
+      .getByRole('alert')
+      .filter({ hasText: 'Confirming the money waits for approval' });
+    await expect(notice).toContainText('Asked by Akosua Mensah');
+    await expect(notice).toContainText('GH₵250.00');
+    await expect(notice).toContainText('A different Manager or Owner decides it');
+    await expect(notice).toContainText('nothing more can be asked until it is decided');
+    await expect(notice.getByRole('link', { name: 'Open the approval request' })).toHaveAttribute(
+      'href',
+      `/approvals/${APPROVAL}`,
+    );
+    await expect(page.getByRole('button', { name: 'Confirm the money arrived' })).toHaveCount(0);
+    await page.reload();
+    await expect(notice).toContainText('Asked by Akosua Mensah');
+    await checkEveryLook(page);
+  });
+
+  test('the payment names its waiting reversal; an expired one may be asked again', async ({
+    page,
+    api,
+  }) => {
+    unverifiedTender(api, 'PENDING', {
+      payment: waitingRequest('PAYMENT_REVERSAL', 'REVERSE_NOT_RECEIVED'),
+    });
+    await signInWithTotp(page, USERS.owner, `/payments/${PAYMENT}`);
+    const notice = page
+      .getByRole('alert')
+      .filter({ hasText: 'Marking the mobile money not received waits for approval' });
+    await expect(notice).toContainText('Asked by Akosua Mensah');
+    await expect(page.getByRole('button', { name: 'Mobile money not received' })).toHaveCount(0);
+    await checkEveryLook(page);
+
+    unverifiedTender(api, 'PENDING', {
+      payment: waitingRequest('PAYMENT_REVERSAL', 'REVERSE_NOT_RECEIVED', 'EXPIRED'),
+    });
+    await page.reload();
+    await expect(
+      page.getByRole('alert').filter({ hasText: 'The request expired without a decision' }),
+    ).toContainText('It can be asked again');
+    await expect(page.getByRole('button', { name: 'Mobile money not received' })).toBeVisible();
+  });
+});
 
 test.describe('the payment checks', () => {
   test('the Owner reads the open checks and confirms an unverified tender arrived, for approval', async ({
