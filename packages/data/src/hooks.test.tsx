@@ -33,7 +33,7 @@ describe('useApiQuery', () => {
       calls += 1;
       return json({ ...page, data: calls < 3 ? [] : page.data });
     });
-    const seen: (typeof page | undefined)[] = [];
+    const seen: ({ data: unknown[] } | undefined)[] = [];
     const { result } = renderHook(
       () =>
         hooks.useApiQuery('listProducts', undefined, {
