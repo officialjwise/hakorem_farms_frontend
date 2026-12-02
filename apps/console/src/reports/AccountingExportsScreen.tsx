@@ -209,12 +209,13 @@ function NewExport() {
   return (
     <Card aria-labelledby="accounting-new-title">
       <CardBody>
+        {/* Outside the form: a submit inside the dialog would bubble to this form through the portal. */}
+        {stepUp.dialog}
         <form className="grid gap-4" onSubmit={submit} noValidate>
           <h2 id="accounting-new-title" className="font-semibold">
             {t('accounting.new')}
           </h2>
           <p className="text-sm text-fg-muted">{t('accounting.newBody')}</p>
-          {stepUp.dialog}
           <MutationFailure error={shownFailure(create.error)} labels={failure} />
           {made === null ? null : (
             <Alert

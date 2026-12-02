@@ -246,8 +246,9 @@ export function IntegrationCreateScreen() {
       />
       <Card>
         <CardBody>
+          {/* Outside the form: a submit inside the dialog would bubble to this form through the portal. */}
+          {stepUp.dialog}
           <form className="grid gap-4" onSubmit={submit} noValidate>
-            {stepUp.dialog}
             <MutationFailure error={shownFailure(create.error)} labels={failure} />
             <Field label={t('fields.name')} required requiredLabel={required} error={missing(name)}>
               <Input value={name} onChange={(e) => setName(e.target.value)} maxLength={100} />

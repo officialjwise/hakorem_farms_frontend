@@ -181,6 +181,9 @@ test.describe('the public API', () => {
     const refusal = page.getByRole('alert').filter({ hasText: 'may not reach that far' });
     await expect(refusal).toContainText('only what you hold yourself');
     await expect(refusal).toContainText('The till cannot be given');
+    // Asked once: the code's own submit does not send the form a second time.
+    const asked = api.log.filter((e) => e.operationId === 'createIntegration');
+    expect(asked.map((e) => e.outcome)).toEqual(['step-up-403', 'prism']);
     await expectNoAxeViolations(page);
     await expectNoHorizontalScroll(page);
   });
