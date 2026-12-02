@@ -167,6 +167,8 @@ export function ListingResults({
   const next = page.data.page.hasMore ? page.data.page.nextCursor : null;
   return (
     <div className="grid gap-6">
+      {/* The cards' names are level-three headings, so the results have a level-two one (F13, Lighthouse). */}
+      <h2 className="sr-only">{t('listing.resultsHeading')}</h2>
       <ProductGrid items={page.data.data} t={t} label={label} />
       {next === null && params.cursor === undefined ? null : (
         <nav aria-label={t('listing.paging')} className="flex flex-wrap justify-center gap-3">

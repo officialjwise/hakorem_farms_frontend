@@ -52,6 +52,7 @@
     "count_one": "{{count}} product",
     "count_other": "{{count}} products",
     "countMore": "Showing {{count}}, more below",
+    "resultsHeading": "Products",
     "subcategories": "In this category",
     "filters": "Filter and sort",
     "availability": "Availability",
