@@ -303,6 +303,21 @@ export const protectedRoutes: RouteObject[] = [
             ),
             handle: back('rpt.report.read', 'reports'),
           },
+          // 2.54.0: the person's own report files; a scheduled report's notification opens one.
+          {
+            path: 'runs',
+            element: lazyScreen(() =>
+              import('../reports/ReportRunScreens').then((m) => m.ReportRunsScreen),
+            ),
+            handle: back('rpt.report.read', 'reportRuns'),
+          },
+          {
+            path: 'runs/:id',
+            element: lazyScreen(() =>
+              import('../reports/ReportRunScreens').then((m) => m.ReportRunScreen),
+            ),
+            handle: back('rpt.report.read', 'reportRun'),
+          },
           {
             path: ':report',
             element: lazyScreen(() =>
@@ -311,6 +326,14 @@ export const protectedRoutes: RouteObject[] = [
             handle: back('rpt.report.read', 'report'),
           },
         ],
+      },
+      // 2.62.0: a locked month's journal lines as one file for the accountant's own package.
+      {
+        path: 'accounting-exports',
+        element: lazyScreen(() =>
+          import('../reports/AccountingExportsScreen').then((m) => m.AccountingExportsScreen),
+        ),
+        handle: back('api.accounting_export.read', 'accountingExports'),
       },
       // F12: the daily exception report, what went wrong on a day.
       {

@@ -1,4 +1,5 @@
 import {
+  BookOpenCheck,
   ArrowLeftRight,
   Banknote,
   Beef,
@@ -271,6 +272,12 @@ export const BACK_OFFICE_GROUPS: readonly NavGroup[] = [
     key: 'reports',
     items: [
       { key: 'reports', path: '/reports', permission: 'rpt.report.read', icon: ChartColumn },
+      {
+        key: 'accountingExports',
+        path: '/accounting-exports',
+        permission: 'api.accounting_export.read',
+        icon: BookOpenCheck,
+      },
       {
         key: 'exceptions',
         path: '/exceptions',

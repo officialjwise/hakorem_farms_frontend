@@ -199,6 +199,18 @@ export class FakeApi {
     this.requested.unshift({ operation, pattern, answer, status });
   }
 
+  private readonly stepUpsWhen = new Map<string, (request: unknown) => boolean>();
+
+  /**
+   * Asks for a fresh step-up on the requests this says, as the API decides it when asked: `runReport`
+   * for a bulk export (the customer list, or any report above 100 rows; 2.54.0), never for the screen.
+   */
+  requireStepUpWhen(operationId: string, when: (request: unknown) => boolean): void {
+    if (!(operationId in operationManifest))
+      throw new Error(`${operationId} is not in the contract.`);
+    this.stepUpsWhen.set(operationId, when);
+  }
+
   /** Asks Prism for one of the operation's own documented answers, for example `code=202`. */
   prefer(operationId: string, value: string): void {
     this.prefers.set(operationId, value);
@@ -302,7 +314,12 @@ export class FakeApi {
       record('prism-403');
       return route.continue({ headers: { ...request.headers(), prefer: 'code=403' } });
     }
-    const refusal = this.server.stepUpRefusal(jar, operation.id);
+    const stepUpWhen = this.stepUpsWhen.get(operation.id);
+    const refusal = this.server.stepUpRefusal(
+      jar,
+      operation.id,
+      stepUpWhen !== undefined && stepUpWhen(text === '' ? null : (JSON.parse(text) as unknown)),
+    );
     if (refusal !== null) {
       record('step-up-403');
       return route.fulfill({

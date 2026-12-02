@@ -6,12 +6,17 @@ import {
   Egg,
   EggOff,
   Hash,
+  HeartPulse,
+  Hourglass,
   Landmark,
   Percent,
   ReceiptText,
   Scale,
   ShoppingCart,
+  Truck,
+  Users,
   Warehouse,
+  Wheat,
   type LucideIcon,
 } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
@@ -54,19 +59,26 @@ import { accraToday, monthStart } from './period';
 
 type ReportRun = components['schemas']['ReportRun'];
 type Column = components['schemas']['ReportColumn'];
+type Definition = components['schemas']['ReportDefinition'];
 
 /**
- * The reports (F5b, F12). Most run on `runReport` by code; the ledger statements read their own operations
- * (`getProfitAndLoss`, `getBalanceSheet`, `getTrialBalance`) and export through `runReport` once its
- * listing carries their code (CR-062). The egg reports and the VAT return are codes the contract does not
- * list yet (CR-060, CR-061): each runs once `listReportDefinitions` lists its code, and says in words that
- * it waits for the backend until then. Every figure, total and summary is the API's.
+ * The reports, each a code `runReport` answers (2.54.0 to 2.58.0), and the ledger's three statements, read
+ * through their own operations (`getProfitAndLoss`, `getBalanceSheet`, `getTrialBalance`) and exported
+ * through `runReport` under their own codes (2.57.0). Which a person may run, the parameters each takes,
+ * its formats and whether its export is bulk are the API's (`listReportDefinitions`): a report the API
+ * does not list to them says so in words. Every figure, total and summary is the API's.
  */
 export const REPORTS = {
+  'sales-summary': { group: 'trading', code: 'SALES_SUMMARY', icon: Banknote },
   sales: { group: 'trading', code: 'SALES_BY_CASHIER', icon: ChartColumn },
   purchases: { group: 'trading', code: 'PURCHASES', icon: ShoppingCart },
-  'stock-valuation': { group: 'trading', code: 'STOCK_ON_HAND', icon: Warehouse },
-  expiry: { group: 'trading', code: 'EXPIRING_LOTS', icon: CalendarClock },
+  customers: { group: 'trading', code: 'CUSTOMER_LIST', icon: Users },
+  'delivery-performance': { group: 'trading', code: 'DELIVERY_PERFORMANCE', icon: Truck },
+  'stock-valuation': { group: 'stock', code: 'STOCK_ON_HAND', icon: Warehouse },
+  'ageing-stock': { group: 'stock', code: 'AGEING_STOCK', icon: Hourglass },
+  expiry: { group: 'stock', code: 'EXPIRING_LOTS', icon: CalendarClock },
+  mortality: { group: 'farm', code: 'MORTALITY_RATE', icon: HeartPulse },
+  'feed-conversion': { group: 'farm', code: 'FEED_CONVERSION', icon: Wheat },
   'profit-and-loss': {
     group: 'financial',
     code: null,
@@ -75,37 +87,30 @@ export const REPORTS = {
   },
   'balance-sheet': { group: 'financial', code: null, exportCode: 'BALANCE_SHEET', icon: Landmark },
   'trial-balance': { group: 'financial', code: null, exportCode: 'TRIAL_BALANCE', icon: Scale },
-  'egg-sales': { group: 'eggs', code: 'EGG_SALES_BY_SHOP', request: 'CR-060', icon: Egg },
-  'egg-margin': { group: 'eggs', code: 'EGG_CRATE_MARGIN', request: 'CR-060', icon: Percent },
-  'egg-breakage': { group: 'eggs', code: 'EGG_BREAKAGE', request: 'CR-060', icon: EggOff },
-  'egg-valuation': {
-    group: 'eggs',
-    code: 'EGG_STOCK_VALUATION',
-    request: 'CR-060',
-    asOf: true,
-    icon: Warehouse,
-  },
-  'vat-return': { group: 'tax', code: 'VAT_RETURN', request: 'CR-061', icon: ReceiptText },
+  'egg-sales': { group: 'eggs', code: 'EGG_SALES_BY_SHOP', icon: Egg },
+  'egg-margin': { group: 'eggs', code: 'EGG_CRATE_MARGIN', icon: Percent },
+  'egg-breakage': { group: 'eggs', code: 'EGG_BREAKAGE', icon: EggOff },
+  'egg-valuation': { group: 'eggs', code: 'EGG_STOCK_VALUATION', icon: Warehouse },
+  'vat-return': { group: 'tax', code: 'VAT_RETURN', icon: ReceiptText },
 } as const satisfies Record<string, ReportEntry>;
 type ReportKey = keyof typeof REPORTS;
 
 interface ReportEntry {
-  group: 'trading' | 'financial' | 'eggs' | 'tax';
+  group: (typeof GROUPS)[number];
   /** The `runReport` code, or null for a ledger statement read through its own operation. */
   code: string | null;
-  /** A statement's code on `runReport` for its file (CR-062). */
+  /** A statement's code on `runReport` for its file (2.57.0). */
   exportCode?: string;
-  /** The request a code waits for: the report runs once `listReportDefinitions` lists the code. */
-  request?: 'CR-060' | 'CR-061';
-  /** Read at the end of one day (`to`) rather than for a period. */
-  asOf?: true;
   icon: LucideIcon;
 }
 
-const GROUPS = ['trading', 'financial', 'eggs', 'tax'] as const;
+const GROUPS = ['trading', 'stock', 'farm', 'financial', 'eggs', 'tax'] as const;
 
 /** An entry read through its own shape, so the optional parts read as optional. */
 const entry = (key: ReportKey): ReportEntry => REPORTS[key];
+
+/** The text columns whose codes the console says in words (`reports.values`). */
+const TEXT_CODES = { netDueDirection: true, channel: true } as const;
 
 /** One cell of a report, formatted by the type the API gave its column. */
 function cellText(column: Column, value: unknown): string {
@@ -124,13 +129,22 @@ function cellText(column: Column, value: unknown): string {
   }
 }
 
-/** The reports in their groups, each a card that opens it; one that waits for the backend says so. */
+/** The reports in their groups, each a card that opens it; one the API does not list to them says so. */
 export function ReportsScreen() {
   const { t } = useTranslation(['reports', 'common']);
   const { listing, codes } = useListedCodes();
   return (
     <section aria-labelledby="reports-title" className="grid gap-6">
-      <PageHeader title={t('title')} titleId="reports-title" description={t('description')} />
+      <PageHeader
+        title={t('title')}
+        titleId="reports-title"
+        description={t('description')}
+        actions={
+          <Link to="/reports/runs" className="text-accent-text underline">
+            {t('runs.open')}
+          </Link>
+        }
+      />
       {GROUPS.map((group) => (
         <section key={group} aria-labelledby={`reports-${group}`} className="grid gap-3">
           <h2 id={`reports-${group}`} className="text-lg font-semibold">
@@ -140,12 +154,8 @@ export function ReportsScreen() {
             {(Object.keys(REPORTS) as ReportKey[])
               .filter((key) => entry(key).group === group)
               .map((key) => {
-                const { icon: Icon, request, code } = entry(key);
-                const waits =
-                  request !== undefined &&
-                  listing.status === 'success' &&
-                  code !== null &&
-                  !codes.has(code);
+                const { icon: Icon, code } = entry(key);
+                const closed = listing.status === 'success' && code !== null && !codes.has(code);
                 return (
                   <li key={key}>
                     <Link
@@ -156,9 +166,9 @@ export function ReportsScreen() {
                       <span className="grid gap-0.5">
                         <span className="font-semibold">{t(`list.${key}.name`)}</span>
                         <span className="text-sm text-fg-muted">{t(`list.${key}.about`)}</span>
-                        {waits ? (
+                        {closed ? (
                           <span className="text-control-sm text-fg-muted">
-                            {t('waitsShort', { request })}
+                            {t('notListedShort')}
                           </span>
                         ) : null}
                       </span>
@@ -177,10 +187,10 @@ export function ReportsScreen() {
 const TILE: Record<Column['type'], { icon: LucideIcon; tone: ReportTileTone }> = {
   PESEWAS: { icon: Banknote, tone: 'accent' },
   KG: { icon: Scale, tone: 'sand' },
-  PERCENT: { icon: Percent, tone: 'info' },
-  INTEGER: { icon: Hash, tone: 'good' },
-  QUANTITY: { icon: Scale, tone: 'sand' },
-  TEXT: { icon: Hash, tone: 'good' },
+  QUANTITY: { icon: Hash, tone: 'sand' },
+  INTEGER: { icon: Hash, tone: 'info' },
+  PERCENT: { icon: Percent, tone: 'good' },
+  TEXT: { icon: Hash, tone: 'info' },
   DATE: { icon: CalendarClock, tone: 'info' },
   DATETIME: { icon: CalendarClock, tone: 'info' },
 };
@@ -213,7 +223,7 @@ function usePeriod() {
   return { range, menu, words: `${range.from} to ${range.to}` };
 }
 
-/** A report read at the end of one day: a date, today in Accra until another is chosen. */
+/** A statement read at the end of one day: a date, today in Accra until another is chosen. */
 function useAsOf() {
   const { t } = useTranslation(['reports', 'common']);
   const [day, setDay] = useState<DateString>(accraToday());
@@ -233,7 +243,7 @@ function useAsOf() {
   return { day, menu, words: t('asAtWords', { day }) };
 }
 
-/** A report from `runReport`: the period, the API's totals as report tiles, the table card, and export. */
+/** A report from `runReport`, once the API's listing says this person may run it. */
 export function ReportScreen() {
   const { t } = useTranslation(['reports', 'common']);
   const { report = '' } = useParams();
@@ -241,43 +251,27 @@ export function ReportScreen() {
   if (key === 'profit-and-loss') return <ProfitAndLoss />;
   if (key === 'balance-sheet') return <BalanceSheet />;
   if (key === 'trial-balance') return <TrialBalance />;
-  const { code, request, asOf } = entry(key);
-  const title = t(`list.${key}.name`);
+  const { code } = entry(key);
   if (code === null) return null;
-  if (request !== undefined) {
-    return (
-      <ListedReport
-        reportKey={key}
-        code={code}
-        request={request}
-        asOf={asOf === true}
-        key={key}
-        title={title}
-      />
-    );
-  }
-  return <RunReport reportKey={key} code={code} asOf={asOf === true} key={key} title={title} />;
+  return <ListedReport reportKey={key} code={code} key={key} title={t(`list.${key}.name`)} />;
 }
 
 /**
- * A report whose code the contract does not list yet (CR-060, CR-061): it runs, as any other, once
- * `listReportDefinitions` lists the code, and says in words that it waits for the backend until then.
+ * The report as the API lists it to this person (`listReportDefinitions`): its parameters, formats and
+ * export. A report it does not list to them (an operational report for the Accountant, the VAT return for
+ * the Manager) is the permission-denied state, in words, and is never run.
  */
 function ListedReport({
   reportKey,
   code,
-  request,
-  asOf,
   title,
 }: {
   reportKey: ReportKey;
   code: string;
-  request: string;
-  asOf: boolean;
   title: string;
 }) {
   const { t } = useTranslation(['reports', 'common']);
-  const { listing } = useListedCodes();
+  const { listing, definitions } = useListedCodes();
   const labels = useStateLabels({
     loading: t('loading', { name: title }),
     emptyTitle: t('empty'),
@@ -286,52 +280,74 @@ function ListedReport({
   });
   return (
     <QueryBoundary query={listing} labels={labels} isEmpty={() => false}>
-      {(page) =>
-        page.data.some((definition) => definition.code === code) ? (
-          <RunReport reportKey={reportKey} code={code} asOf={asOf} title={title} />
-        ) : (
+      {() => {
+        const definition = definitions.get(code);
+        return definition === undefined ? (
           <section aria-labelledby="report-title" className="grid gap-4">
             <PageHeader
               title={title}
               titleId="report-title"
               description={t(`list.${reportKey}.about`)}
             />
-            <Alert severity="info" title={t('waits', { request })} />
+            <Alert severity="info" title={t('notListed')}>
+              {t('notListedBody')}
+            </Alert>
           </section>
-        )
-      }
+        ) : (
+          <RunReport reportKey={reportKey} definition={definition} title={title} />
+        );
+      }}
     </QueryBoundary>
   );
 }
 
 type Row = Record<string, unknown>;
 
+/** What a report takes, read from its definition's JSON schema (`parameters`), never assumed. */
+function parametersOf(definition: Definition) {
+  const schema = definition.parameters as {
+    properties?: Record<string, unknown>;
+    required?: string[];
+  };
+  const names = Object.keys(schema.properties ?? {});
+  const required = schema.required ?? [];
+  const period = names.includes('from') && names.includes('to');
+  return {
+    period,
+    /** `to` alone is today only (2.55.0, 2.58.0): sent only when the report requires it. */
+    today: !period && names.includes('to'),
+    todayRequired: !period && required.includes('to'),
+    branch: names.includes('branchId'),
+    branchRequired: required.includes('branchId'),
+  };
+}
+
 function RunReport({
   reportKey,
-  code,
+  definition,
   title,
-  asOf = false,
 }: {
   reportKey: ReportKey;
-  code: string;
+  definition: Definition;
   title: string;
-  /** Read at the end of one day: the report takes `to` alone. */
-  asOf?: boolean;
 }) {
   const { t } = useTranslation(['reports', 'common']);
   const scope = useBranchScope();
   const range = usePeriod();
-  const day = useAsOf();
-  const period = asOf ? { menu: day.menu, words: day.words } : range;
+  const takes = parametersOf(definition);
+  const code = definition.code;
   const run = useApiMutation('runReport');
   const keyFor = useIntentKey();
-  const parameters = {
-    ...(asOf ? { to: day.day } : { from: range.range.from, to: range.range.to }),
-    ...(scope.branchId === null ? {} : { branchId: scope.branchId }),
+  const parameters: Record<string, string> = {
+    ...(takes.period ? { from: range.range.from, to: range.range.to } : {}),
+    ...(takes.todayRequired ? { to: accraToday() } : {}),
+    ...(takes.branch && scope.branchId !== null ? { branchId: scope.branchId } : {}),
   };
-  const exporting = useReportExport(code, parameters);
+  const needsBranch = takes.branchRequired && scope.branchId === null;
+  const exporting = useReportExport(code, parameters, definition);
   const asked = JSON.stringify(parameters);
   const go = () => {
+    if (needsBranch) return;
     const body = {
       parameters: JSON.parse(asked) as Record<string, string>,
       format: 'SCREEN' as const,
@@ -363,6 +379,14 @@ function RunReport({
     deniedTitle: t('denied'),
   });
   const result = query.data?.result ?? null;
+  // A code the API sends in a text column, in words where the console has them (the VAT return's
+  // `netDueDirection`, a sale's channel); any other text is the API's own.
+  const said = (column: Column, value: unknown) =>
+    column.type === 'TEXT' && typeof value === 'string' && column.key in TEXT_CODES
+      ? t(`values.${column.key}.${value}` as 'values.netDueDirection.PAYABLE', {
+          defaultValue: value,
+        })
+      : cellText(column, value);
   const columns: TableColumn<Row>[] = (result?.columns ?? []).map((column, index) => ({
     id: column.key,
     head: column.label,
@@ -373,21 +397,40 @@ function RunReport({
       const value = row[column.key];
       return typeof value === 'number' || typeof value === 'string' ? value : null;
     },
-    cell: (row) => cellText(column, row[column.key]),
+    cell: (row) => said(column, row[column.key]),
   }));
   const view = useTableView(columns);
   const totals = result?.totals ?? {};
   const summarised = (result?.columns ?? []).filter((column) => column.key in totals);
+  const when = takes.period ? range.words : t('rightNow');
+  const toolbar = takes.period ? (
+    range.menu
+  ) : (
+    <p className="text-sm text-fg-muted">{takes.today ? t('rightNowStock') : t('noPeriod')}</p>
+  );
+  // A run that failed on the API's side (the reporting connection's timeout cancels it) answers 201
+  // FAILED with no rows: said in words, never an empty table.
+  const failed = query.data?.status === 'FAILED';
   return (
     <section aria-labelledby="report-title" className="grid gap-4">
       <PageHeader title={title} titleId="report-title" description={t(`list.${reportKey}.about`)} />
+      {needsBranch ? (
+        <Alert severity="warning" title={t('chooseBranch')}>
+          {t('chooseBranchBody')}
+        </Alert>
+      ) : null}
+      {failed ? (
+        <Alert severity="critical" title={t('runFailed')}>
+          {t('screenFailedBody')}
+        </Alert>
+      ) : null}
       {summarised.length === 0 ? null : (
         <ul aria-label={t('summary')} className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           {summarised.map((column, index) => (
             <li key={column.key}>
               <ReportTile
                 label={column.label}
-                value={cellText(column, totals[column.key])}
+                value={said(column, totals[column.key])}
                 detail={t('total')}
                 icon={TILE[column.type].icon}
                 tone={TONES[index % TONES.length]}
@@ -397,25 +440,27 @@ function RunReport({
         </ul>
       )}
       {exporting.status}
-      <TableCard
-        view={view}
-        query={query}
-        labels={labels}
-        rows={(r) => (r.result?.rows ?? []) as Row[]}
-        rowKey={(_, index) => String(index)}
-        tableLabel={title}
-        exportName={`${title}, ${period.words}`}
-        exports={exporting.items}
-        toolbar={period.menu}
-        footer={(r) => (
-          <p className="border-t border-border px-4 py-3 text-control-sm text-fg-muted">
-            {t('asOf', {
-              when: formatDateTime(r.dataAsOf ?? r.createdAt),
-              count: r.rowCount ?? r.result?.rows.length ?? 0,
-            })}
-          </p>
-        )}
-      />
+      {needsBranch || failed ? null : (
+        <TableCard
+          view={view}
+          query={query}
+          labels={labels}
+          rows={(r) => (r.result?.rows ?? []) as Row[]}
+          rowKey={(_, index) => String(index)}
+          tableLabel={title}
+          exportName={`${title}, ${when}`}
+          exports={exporting.items}
+          toolbar={toolbar}
+          footer={(r) => (
+            <p className="border-t border-border px-4 py-3 text-control-sm text-fg-muted">
+              {t('asOf', {
+                when: formatDateTime(r.dataAsOf ?? r.createdAt),
+                count: r.rowCount ?? r.result?.rows.length ?? 0,
+              })}
+            </p>
+          )}
+        />
+      )}
     </section>
   );
 }
