@@ -10,6 +10,7 @@ import CategoryPage, { generateMetadata as categoryMetadata } from './c/[slug]/p
 import HomePage from './page';
 import ProductPage, { generateMetadata as productMetadata } from './p/[slug]/page';
 import SearchPage from './search/page';
+import TrackOrderPage from './track/[token]/page';
 import sitemap from './sitemap';
 
 /** Next signals notFound() by throwing an error whose digest starts with this. */
@@ -167,5 +168,27 @@ describe('asking the shop for a live animal (CR-028), against the real Prism', (
     render(<AskTheShop profile={profile} t={t} />, { wrapper: Root });
     expect(screen.getByText(/visit the farm or call the shop/)).toBeInTheDocument();
     expect(screen.queryByRole('link')).toBeNull();
+  });
+});
+
+describe('an order’s tracking link (trackOrder), against the real Prism', () => {
+  const token = (value: string) => Promise.resolve({ token: value });
+
+  it('reads the order by its token: its steps, delivery, lines and money as the API states them', async () => {
+    render(
+      await TrackOrderPage({ params: token('trk_EXAMPLE-tracking-link-not-a-real-token-0001') }),
+    );
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Order SO-2026-DDW-004216');
+    expect(screen.getByText('Weighed and packed')).toBeInTheDocument();
+    expect(screen.getByText('Your driver is Kwesi.')).toBeInTheDocument();
+    expect(screen.getByText('Full chicken, 15 kg pack')).toBeInTheDocument();
+    expect(screen.getByText('GH₵443.00')).toBeInTheDocument();
+  });
+
+  it('a token without the API’s shape is not found, without a request', async () => {
+    render(await TrackOrderPage({ params: token('SO-2026-DDW-004216') }));
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
+      'We cannot find this order',
+    );
   });
 });

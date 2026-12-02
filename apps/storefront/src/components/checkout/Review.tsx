@@ -20,6 +20,12 @@ import {
 import { useApiMutation } from '../../lib/browserApi';
 import { cardPageNotOpened } from '../../lib/cardPage';
 import {
+  forgetCardOrder,
+  orderPlacedBy,
+  rememberCardOrder,
+  useKeptCardOrder,
+} from '../../lib/cardOrder';
+import {
   forgetCardRequest,
   forgetStaleCardRequest,
   rememberCardRequest,
@@ -270,6 +276,8 @@ function Pay({
   // Kept once true: the order exists, even while a replay is on its way or is refused.
   const [withoutPageHere, setWithoutPage] = useState(false);
   const withoutPage = withoutPageHere || kept?.notOpened === true;
+  // The order the 503 named, this time or before a reload (2.53.0, CR-065).
+  const { order: keptOrder } = useKeptCardOrder();
   const intent = useRef<{ said: string; key: string } | null>(null);
   const method = checkout.paymentTerms === 'COD' ? 'COD' : pay === 'COD' ? 'MOBILE_MONEY' : pay;
   const amount = formatMoney(checkout.estimatedTotalPesewas);
@@ -305,10 +313,17 @@ function Pay({
         { idempotencyKey: request.key },
       );
       forgetCardRequest();
+      // Kept across the visit to the card page: the return page reads the order with it (CR-065).
+      if (sentMethod === 'CARD') {
+        rememberCardOrder({ orderNo: result.orderNo, trackingToken: result.trackingToken });
+      }
       onPlaced(result);
     } catch (error) {
       // Said on screen from `place.error`.
       if (error instanceof ApiError && cardPageNotOpened(sentMethod, error)) {
+        // Since 2.53.0 the 503 names the order it placed (CR-065); kept so a reload still names it.
+        const order = orderPlacedBy(error.details);
+        if (order !== null) rememberCardOrder(order);
         keep(true);
         setWithoutPage(true);
         onPlacedWithoutPage();
@@ -324,8 +339,13 @@ function Pay({
     // One key per payment asked for: a retry of the same one cannot charge twice.
     const said = JSON.stringify(body);
     if (intent.current?.said !== said) {
-      intent.current =
-        kept?.said === said ? { said, key: kept.key } : { said, key: newIdempotencyKey() };
+      if (kept?.said === said) {
+        intent.current = { said, key: kept.key };
+      } else {
+        intent.current = { said, key: newIdempotencyKey() };
+        // A new request places a new order: an order kept from before must not be named for it.
+        forgetCardOrder();
+      }
     }
     await send(body, intent.current, method);
   };
@@ -369,6 +389,11 @@ function Pay({
           }
         >
           <p>{w('review.cardNotOpened.body')}</p>
+          {keptOrder === null ? null : (
+            <p className="font-medium">
+              {fill(w('review.cardNotOpened.orderNo'), { orderNo: keptOrder.orderNo })}
+            </p>
+          )}
           {place.error === null || cardPageNotOpened('CARD', place.error) ? null : (
             <p className="font-medium">{refusal(words, place.error)}</p>
           )}

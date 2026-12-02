@@ -18,7 +18,8 @@
  *   F10m's first build; the header's basket button and search box in plain classes, without `Button` and
  *   `Input`, took them to 112,145;
  * - the receipt by its link, 120 kB, the listing pages' limit (CR-033): it is read on the server and has
- *   no island, so it loads what the layout loads and the error state's retry.
+ *   no island, so it loads what the layout loads and the error state's retry;
+ * - an order's tracking link, 120 kB, the receipt's limit (F13): read on the server the same way.
  *
  * Every other route is reported, not budgeted.
  */
@@ -37,17 +38,20 @@ interface RouteBudget {
 const QUOTE_PAGES = 170_000;
 const LISTING_PAGES = 120_000;
 const RECEIPT_PAGE = 120_000;
+const TRACKING_PAGE = 120_000;
 const listing = { ceiling: LISTING_PAGES };
 
 const ROUTES: RouteBudget[] = [
   { route: '/quote', entry: '/quote/page', ceiling: QUOTE_PAGES },
   { route: '/q/[token]', entry: '/q/[token]/page', ceiling: QUOTE_PAGES },
   { route: '/r/[token]', entry: '/r/[token]/page', ceiling: RECEIPT_PAGE },
+  { route: '/track/[token]', entry: '/track/[token]/page', ceiling: TRACKING_PAGE },
   { route: '/', entry: '/page', ...listing },
   { route: '/c/[slug]', entry: '/c/[slug]/page', ...listing },
   { route: '/search', entry: '/search/page', ...listing },
   { route: '/p/[slug]', entry: '/p/[slug]/page', ceiling: null },
   { route: '/checkout', entry: '/checkout/page', ceiling: null },
+  { route: '/checkout/return', entry: '/checkout/return/page', ceiling: null },
 ];
 
 const next = join(import.meta.dirname, '..', '.next');

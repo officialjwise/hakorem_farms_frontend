@@ -63,11 +63,14 @@ Things the frontend needs that `contract/openapi.yaml` does not yet offer, or mu
 | CR-057 | 2026-11-18 | Answered (2.31.0), built  |
 | CR-058 | 2026-11-22 | Answered (2.19.0), built  |
 | CR-059 | 2026-11-19 | Answered (2.48.0), built  |
+| CR-060 | 2026-11-22 | Answered (2.58.0), built  |
+| CR-061 | 2026-11-22 | Answered (2.57.0), built  |
+| CR-062 | 2026-11-22 | Answered (2.57.0), built  |
 | CR-063 | 2026-11-23 | Answered (2.35.0), built  |
 | CR-064 | 2026-11-25 | Answered (2.52.0)         |
-| CR-065 | 2026-11-25 | Open                      |
-| CR-066 | 2026-11-25 | Open                      |
-| CR-067 | 2026-12-01 | Open                      |
+| CR-065 | 2026-11-25 | Answered (2.53.0), built  |
+| CR-066 | 2026-11-25 | Answered (2.54.0)         |
+| CR-067 | 2026-12-01 | Answered (2.59.0), built  |
 
 ## CR-001. Stock valuation is at cost, and cost and price are never the same field
 
@@ -1176,6 +1179,8 @@ The server returns the rest to stock (or keeps it on the van for a reattempt, as
 **Until this lands:** the shop says the order is placed but does not name it on a 503, and builds nothing for the customer's return from the card page.
 
 **Answered in 2.53.0 (B12g, A-403), not built yet:** the 503 with the order placed names it (`ORDER_NO`, `TRACKING_TOKEN` in `details[].value`), and Paystack returns the customer to the shop's fixed `/checkout/return`. The shop's part (the return page, and naming the order on a 503) is the next session's first item.
+
+**Built in F13 (2026-12-02):** a card order's number and tracking token are kept in the tab's session storage across the visit to Paystack (`lib/cardOrder.ts`); `/checkout/return` reads the order with `trackOrder` and says from its status whether the card was paid, waiting, or cancelled; the 503 with the order placed names it ("Your order number is …"), also after a reload. The tracking SMS link's page, `/track/<token>`, was missing from the shop and is built with it.
 
 ## CR-066. Paying by card at the shop: a replayed key opens nothing for another browser (description)
 
