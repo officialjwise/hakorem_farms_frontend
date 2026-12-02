@@ -5,7 +5,8 @@
  *   pnpm budget:storefront
  *
  * It measures a route's whole first load of JavaScript (the owner, 2026-11-18, F10m): every file of the
- * route's page entry and of the root layout in `.next/app-build-manifest.json`, each counted once and
+ * route's page entry, of the root layout and of the root error boundary in `.next/app-build-manifest.json`,
+ * each counted once and
  * gzipped, in kilobytes of 1,000 bytes. That is the page `next build` reports (the 103 kB every page shares
  * included) and the layout's own client chunks beside it, which `next build` leaves out of its figure and
  * F10l's budget did too. The page's share is printed beside the whole.
@@ -83,11 +84,16 @@ function scripts(entry: string): string[] {
 
 const kb = (bytes: number) => (bytes / 1000).toFixed(1);
 const total = (files: Iterable<string>) => [...files].reduce((sum, file) => sum + size(file), 0);
-/** The page's files and the root layout's, each once: what the browser loads for the route. */
+/**
+ * The page's files, the root layout's and the root error boundary's, each once: what the browser loads for
+ * the route. The boundary loads with every page; until F13 it went uncounted, and its `ErrorState` brought
+ * tailwind-merge to every page unseen (Lighthouse found it).
+ */
 const firstLoad = (entry: string) =>
   new Set([
     ...scripts(entry),
     ...(manifest.pages['/layout'] ?? []).filter((f) => f.endsWith('.js')),
+    ...(manifest.pages['/error'] ?? []).filter((f) => f.endsWith('.js')),
   ]);
 
 const over: string[] = [];
