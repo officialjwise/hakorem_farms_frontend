@@ -34,6 +34,8 @@ export type AuthFailure =
  */
 export function useAuthFailure<T extends FieldValues>(
   form: Pick<UseFormReturn<T>, 'setError' | 'getValues'>,
+  /** This screen's own words for a code, where the catalogue's general ones would mislead. */
+  words: Partial<Record<KnownCode, string>> = {},
 ) {
   const { t } = useTranslation('auth');
   return (error: unknown): AuthFailure => {
@@ -54,7 +56,9 @@ export function useAuthFailure<T extends FieldValues>(
         kind: 'api',
         failure: {
           ...failure,
-          message: isKnown(error.code) ? t(`errors.${error.code}`) : error.message,
+          message: isKnown(error.code)
+            ? (words[error.code] ?? t(`errors.${error.code}`))
+            : error.message,
         },
       };
     }

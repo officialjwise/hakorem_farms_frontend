@@ -32,7 +32,12 @@ export function LoginScreen() {
     resolver: zodResolver(schema),
     defaultValues: { identifier: '', password: '' },
   });
-  const toFailure = useAuthFailure(form);
+  const investor = auth.realm === 'INVESTOR';
+  // A sign-in sent to the other realm's host is refused 401 before any password is checked (2.63.0):
+  // say where to sign in, never "your session ended".
+  const toFailure = useAuthFailure(form, {
+    UNAUTHENTICATED: investor ? t('login.wrongHostInvestor') : t('login.wrongHost'),
+  });
 
   // Already signed in: carry on to where they were going.
   if (auth.status === 'authenticated') return <Navigate to={next} replace />;
@@ -42,7 +47,10 @@ export function LoginScreen() {
     (location.state as { passwordChanged?: boolean } | null)?.passwordChanged === true;
 
   return (
-    <AuthLayout title={t('login.title')} subtitle={t('login.subtitle')}>
+    <AuthLayout
+      title={t('login.title')}
+      subtitle={investor ? t('login.subtitleInvestor') : t('login.subtitle')}
+    >
       {changed ? (
         <StatusBadge tone="good" icon={CheckCircle2} label={t('login.passwordChanged')} />
       ) : null}
@@ -96,7 +104,10 @@ export function LoginScreen() {
           {t('login.forgot')}
         </Link>
       </p>
-      <p className="text-sm text-fg-muted">{t('login.noAccount')}</p>
+      {investor ? <p className="text-sm text-fg-muted">{t('login.totpForInvestors')}</p> : null}
+      <p className="text-sm text-fg-muted">
+        {investor ? t('login.noAccountInvestor') : t('login.noAccount')}
+      </p>
     </AuthLayout>
   );
 }

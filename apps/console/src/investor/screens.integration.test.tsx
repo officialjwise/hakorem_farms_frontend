@@ -7,6 +7,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 import { queryClient } from '../data/api';
+import { FAKE_TOTP_CODE } from '../test/fakeAuthServer';
 import { INVESTOR, newClient, renderApp, signedIn, signedInInvestor } from '../test/harness';
 import { mock } from '../test/integration-setup';
 import { investorRoutes } from './routes';
@@ -18,7 +19,7 @@ afterEach(() => {
 });
 
 describe('the investor portal', () => {
-  it('an investor signs in at the portal and reads their own capital, share and returns', async () => {
+  it('an investor signs in at the portal with a code and reads their own capital, share and returns', async () => {
     const user = userEvent.setup();
     const client = newClient();
     await renderApp('/login', client, investorRoutes, undefined, PORTAL);
@@ -28,6 +29,9 @@ describe('the investor portal', () => {
     );
     await user.type(screen.getByLabelText(/^password/i), INVESTOR.password);
     await user.click(screen.getByRole('button', { name: 'Sign in' }));
+    // Never a password alone (2.63.0): the code from the investor's authenticator app.
+    await user.type(await screen.findByLabelText(/^code/i, {}, { timeout: 5000 }), FAKE_TOTP_CODE);
+    await user.click(screen.getByRole('button', { name: 'Verify' }));
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Your investment' }, { timeout: 5000 }),
     ).toBeInTheDocument();

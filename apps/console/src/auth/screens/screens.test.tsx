@@ -1,7 +1,8 @@
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
-import { newClient, renderApp, USERS } from '../../test/harness';
+import { INVESTOR, newClient, renderApp, USERS } from '../../test/harness';
+import { investorRoutes } from '../../investor/routes';
 import {
   FAKE_RECOVERY_CODES,
   FAKE_RESET_CODE,
@@ -9,6 +10,13 @@ import {
   FAKE_TOTP_SECRET,
 } from '../../test/fakeAuthServer';
 import { ApiError, NetworkError, type AuthClient } from '../types';
+
+const PORTAL = { realm: 'INVESTOR' } as const;
+/** The investor whose first sign-in sets up the authenticator (fakeAuthServer.ts, FAKE_INVESTORS). */
+const FIRST_TIME_INVESTOR = {
+  identifier: 'kofi.asare@example.com',
+  password: 'Shea-Butter-Hills-2026!',
+};
 
 /** The words a field's error gives, read the way a screen reader does: through aria-describedby. */
 function describedBy(control: HTMLElement): string {
@@ -354,5 +362,79 @@ describe('session expired screen', () => {
     expect(link).toHaveAttribute('href', '/login?next=%2Fstock');
     // Words, not a redirect: the address is still the page the user was on.
     expect(router.state.location.pathname).toBe('/stock');
+  });
+});
+
+describe('the investor portal sign-in (2.63.0)', () => {
+  it('says it is the investors’, and that a code is needed too', async () => {
+    await renderApp('/login', newClient(), investorRoutes, undefined, PORTAL);
+    expect(await screen.findByText('HaKorem Farms investors')).toBeInTheDocument();
+    expect(screen.getByText(/six-digit code from your authenticator app/)).toBeInTheDocument();
+    expect(screen.queryByText('HaKorem Farms staff')).toBeNull();
+  });
+
+  it('an enrolled investor is asked for a code, never let in on a password alone', async () => {
+    await renderApp('/login', newClient(), investorRoutes, undefined, PORTAL);
+    await fill(/email or phone number/i, INVESTOR.identifier);
+    await fill(/^password/i, INVESTOR.password);
+    await userEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+    expect(await screen.findByRole('heading', { name: 'Enter your code' })).toBeInTheDocument();
+  });
+
+  it('a first sign-in sets up the authenticator, in the investor’s words', async () => {
+    await renderApp('/login', newClient(), investorRoutes, undefined, PORTAL);
+    await fill(/email or phone number/i, FIRST_TIME_INVESTOR.identifier);
+    await fill(/^password/i, FIRST_TIME_INVESTOR.password);
+    await userEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+    expect(
+      await screen.findByRole('heading', { name: 'Set up two-step sign-in' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/^Investors sign in with a code/)).toBeInTheDocument();
+  });
+
+  it('refused off the portal’s own address: says where investors sign in, not "session ended"', async () => {
+    const client = newClient();
+    const offHost: AuthClient = {
+      ...client,
+      loginInvestor: () =>
+        Promise.reject(
+          new ApiError({
+            status: 401,
+            code: 'UNAUTHENTICATED',
+            message: 'Sign in again.',
+            correlationId: 'corr-portal-host',
+          }),
+        ),
+    };
+    await renderApp('/login', offHost, investorRoutes, undefined, PORTAL);
+    await fill(/email or phone number/i, INVESTOR.identifier);
+    await fill(/^password/i, INVESTOR.password);
+    await userEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent(/only on the investor portal's own address/);
+    expect(alert).not.toHaveTextContent(/session ended/i);
+  });
+
+  it('staff refused on the portal’s address are told to use the console’s', async () => {
+    const client = newClient();
+    const onPortal: AuthClient = {
+      ...client,
+      loginStaff: () =>
+        Promise.reject(
+          new ApiError({
+            status: 401,
+            code: 'UNAUTHENTICATED',
+            message: 'Sign in again.',
+            correlationId: 'corr-portal-host',
+          }),
+        ),
+    };
+    await renderApp('/login', onPortal);
+    await fill(/email or phone number/i, USERS.cashier.identifier);
+    await fill(/^password/i, USERS.cashier.password);
+    await userEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      /Staff sign in on the console's own address/,
+    );
   });
 });

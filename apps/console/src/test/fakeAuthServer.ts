@@ -767,6 +767,8 @@ export interface FakeRequest {
   headers: Record<string, string>;
   /** The parsed JSON body, or undefined. */
   body: unknown;
+  /** The host the request was sent to, for example `127.0.0.1:4174`, when the caller knows it. */
+  host?: string;
 }
 
 export interface FakeResponse {
@@ -802,11 +804,25 @@ interface Challenge {
  * seeded staff roles.
  */
 export const FAKE_INVESTORS: Record<string, FakeUser> = {
+  // Since 2.63.0 an investor never signs in on a password alone: Esi has set up her authenticator
+  // (TOTP_REQUIRED), and Kofi signs in for the first time (TOTP_ENROLMENT_REQUIRED).
   'esi.bonsu@example.com': {
     id: '019a7a90-5e1d-7c2a-9b44-2f6d1e8a3c07',
     displayName: 'Esi Bonsu',
     password: 'Cocoa-Harvest-2026!',
+    totp: true,
+    mustChangePassword: false,
+    roleCode: 'INVESTOR',
+    roleName: 'Investor',
+    permissions: [],
+    realm: 'INVESTOR',
+  },
+  'kofi.asare@example.com': {
+    id: '019a7a90-6c2e-7d3b-8a55-3e7f2f9b4d18',
+    displayName: 'Kofi Asare',
+    password: 'Shea-Butter-Hills-2026!',
     totp: false,
+    mustEnrolTotp: true,
     mustChangePassword: false,
     roleCode: 'INVESTOR',
     roleName: 'Investor',
@@ -918,7 +934,16 @@ export interface FakeAuthServer {
   clock: { now(): number; set(ms: number): void; advance(ms: number): void };
 }
 
-export function createFakeAuthServer(): FakeAuthServer {
+export interface FakeAuthOptions {
+  /**
+   * The investor portal's host, as the API's `INVESTOR_PORTAL_HOST` (2.63.0): `loginInvestor` is refused
+   * on any other host, and `loginStaff` on this one, with 401 `UNAUTHENTICATED` before any password is
+   * checked. Unset (unit tests, development), nothing is refused for its host.
+   */
+  investorPortalHost?: string;
+}
+
+export function createFakeAuthServer(options: FakeAuthOptions = {}): FakeAuthServer {
   let offset = 0;
   const now = () => Date.now() + offset;
   const sessions: Record<string, ServerSession> = {};
@@ -1172,6 +1197,12 @@ export function createFakeAuthServer(): FakeAuthServer {
       const operation = FAKE_AUTH_ROUTES[route as keyof typeof FAKE_AUTH_ROUTES];
       if (operation === undefined) return null;
       const body = (request.body ?? {}) as Record<string, string>;
+      const portal = options.investorPortalHost;
+      if (portal !== undefined && request.host !== undefined) {
+        const onPortal = request.host === portal;
+        if (operation === 'loginInvestor' && !onPortal) return UNAUTHENTICATED();
+        if (operation === 'loginStaff' && onPortal) return UNAUTHENTICATED();
+      }
       switch (operation) {
         case 'loginStaff':
           return loginStaff(body as { identifier: string; password: string }, jar);

@@ -27,9 +27,10 @@ export const USERS = {
 /** The investor portal's account in the fake (ADR 0058). */
 export const INVESTOR = { identifier: 'esi.bonsu@example.com', password: 'Cocoa-Harvest-2026!' };
 
-/** A client that holds a signed-in investor (`loginInvestor`). */
+/** A client that holds a signed-in investor (`loginInvestor`, then the code: never a password alone). */
 export async function signedInInvestor(client: AuthClient = newClient()): Promise<AuthClient> {
-  await client.loginInvestor(INVESTOR);
+  const result = await client.loginInvestor(INVESTOR);
+  await client.verifyTotp({ challengeToken: result.challengeToken ?? '', code: FAKE_TOTP_CODE });
   return client;
 }
 

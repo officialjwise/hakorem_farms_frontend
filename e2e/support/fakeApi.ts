@@ -35,7 +35,7 @@ import {
   type CookieJar,
   type FakeAuthServer,
 } from '../../apps/console/src/test/fakeAuthServer';
-import { CONSOLE_URL } from './hosts';
+import { CONSOLE_URL, INVESTOR_URL } from './hosts';
 
 /** One broken rule of an error envelope, as the contract's `ErrorDetail` writes it. */
 type ErrorDetail = components['schemas']['ErrorDetail'];
@@ -96,7 +96,10 @@ export type Outcome =
   | 'requested-403';
 
 export class FakeApi {
-  readonly server: FakeAuthServer = createFakeAuthServer();
+  /** The API is configured with the portal's host (2.63.0): each sign-in is refused on the other's. */
+  readonly server: FakeAuthServer = createFakeAuthServer({
+    investorPortalHost: new URL(INVESTOR_URL).host,
+  });
   /** This browser's cookies for the API, one jar per host the page was served from (ADR 0058). */
   private readonly jars = new Map<string, CookieJar>();
 
@@ -254,6 +257,7 @@ export class FakeApi {
         path,
         headers: await request.allHeaders(),
         body: text === '' ? undefined : (JSON.parse(text) as unknown),
+        host: url.host,
       },
       jar,
     );
