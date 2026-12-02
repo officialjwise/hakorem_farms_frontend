@@ -59,7 +59,7 @@ export function AccountingExportsScreen() {
       id: 'period',
       rowHeader: true,
       head: t('accounting.columns.period'),
-      sortValue: (e) => e.period.fiscalYear * 100 + e.period.periodNo,
+      sortValue: (e) => `${e.period.fiscalYear}-${String(e.period.periodNo).padStart(2, '0')}`,
       cell: (e) => (
         <span className="flex items-center gap-3">
           <IconChip icon={BookOpenCheck} tone="accent" size="sm" />

@@ -40,8 +40,8 @@ export function useListedCodes() {
 
 /**
  * Export as a spreadsheet or PDF: the API builds the file (`runReport`, `rpt.report.export`), in the
- * formats the report's definition lists. A bulk export (the customer list at any size, any report above
- * 100 rows, 2.54.0) asks for the person's authenticator code: the API answers 403 `STEP_UP_REQUIRED`,
+ * formats the report's definition lists. A bulk export (the customer list at any size, or any report
+ * over a hundred rows, 2.54.0) asks for the person's authenticator code: the API answers 403 `STEP_UP_REQUIRED`,
  * the step-up dialog asks, and the same export (the same idempotency key) is asked again. The file is
  * queued (202) and made by the worker; the page asks after it until it is ready, then shows the API's
  * five-minute link. Every state stays on the page in words, the failure included.
