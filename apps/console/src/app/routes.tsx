@@ -311,6 +311,28 @@ export const protectedRoutes: RouteObject[] = [
             ),
             handle: back('rpt.report.read', 'reportRuns'),
           },
+          // 2.56.0: reports sent as a file on a timetable.
+          {
+            path: 'schedules',
+            element: lazyScreen(() =>
+              import('../reports/ReportScheduleScreens').then((m) => m.ReportSchedulesScreen),
+            ),
+            handle: back('rpt.schedule.read', 'reportSchedules'),
+          },
+          {
+            path: 'schedules/new',
+            element: lazyScreen(() =>
+              import('../reports/ReportScheduleScreens').then((m) => m.ReportScheduleNewScreen),
+            ),
+            handle: back('rpt.schedule.manage', 'reportScheduleNew'),
+          },
+          {
+            path: 'schedules/:id',
+            element: lazyScreen(() =>
+              import('../reports/ReportScheduleScreens').then((m) => m.ReportScheduleEditScreen),
+            ),
+            handle: back('rpt.schedule.manage', 'reportSchedule'),
+          },
           {
             path: 'runs/:id',
             element: lazyScreen(() =>

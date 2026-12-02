@@ -274,6 +274,12 @@ export const BACK_OFFICE_GROUPS: readonly NavGroup[] = [
     items: [
       { key: 'reports', path: '/reports', permission: 'rpt.report.read', icon: ChartColumn },
       {
+        key: 'reportSchedules',
+        path: '/reports/schedules',
+        permission: 'rpt.schedule.read',
+        icon: CalendarClock,
+      },
+      {
         key: 'accountingExports',
         path: '/accounting-exports',
         permission: 'api.accounting_export.read',

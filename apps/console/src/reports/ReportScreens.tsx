@@ -41,6 +41,7 @@ import {
   type ReportTileTone,
   type TableColumn,
 } from '@hakorem/ui';
+import { useAuth } from '../auth/AuthProvider';
 import { useBranchScope } from '../branch/branchScope';
 import { useApiMutation, useApiQuery } from '../data/api';
 import { useDateRangeWords } from '../lib/dateRange';
@@ -132,6 +133,7 @@ function cellText(column: Column, value: unknown): string {
 /** The reports in their groups, each a card that opens it; one the API does not list to them says so. */
 export function ReportsScreen() {
   const { t } = useTranslation(['reports', 'common']);
+  const auth = useAuth();
   const { listing, codes } = useListedCodes();
   return (
     <section aria-labelledby="reports-title" className="grid gap-6">
@@ -140,9 +142,16 @@ export function ReportsScreen() {
         titleId="reports-title"
         description={t('description')}
         actions={
-          <Link to="/reports/runs" className="text-accent-text underline">
-            {t('runs.open')}
-          </Link>
+          <span className="flex flex-wrap gap-4">
+            <Link to="/reports/runs" className="text-accent-text underline">
+              {t('runs.open')}
+            </Link>
+            {auth.can('rpt.schedule.read') ? (
+              <Link to="/reports/schedules" className="text-accent-text underline">
+                {t('schedules.open')}
+              </Link>
+            ) : null}
+          </span>
         }
       />
       {GROUPS.map((group) => (

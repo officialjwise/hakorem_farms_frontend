@@ -137,3 +137,74 @@ describe('the reports', () => {
     );
   });
 });
+
+describe('scheduled reports (2.56.0)', () => {
+  it('lists each schedule in words: the report, when in Accra time, what it covers, who it goes to', async () => {
+    await renderApp('/reports/schedules', await signedIn('owner'));
+    expect(
+      await screen.findByRole(
+        'heading',
+        { level: 1, name: 'Scheduled reports' },
+        { timeout: 5000 },
+      ),
+    ).toBeInTheDocument();
+    // The loading table is replaced by the answered one: read it again once it has the rows.
+    await waitFor(() => expect(screen.getByRole('table')).toHaveTextContent('Every day at 06:30'), {
+      timeout: 5000,
+    });
+    const table = screen.getByRole('table');
+    expect(table).toHaveTextContent('Every Saturday at 18:00');
+    expect(table).toHaveTextContent('On day 1 of each month at 07:00');
+    expect(table).toHaveTextContent('The day before');
+    expect(table).toHaveTextContent('Akua Mensah, Yaw Boateng');
+    expect(table).toHaveTextContent('Spreadsheet');
+    // The Owner manages them: pause, and change when or who.
+    expect(within(table).getAllByRole('button', { name: /^Pause / }).length).toBeGreaterThanOrEqual(
+      3,
+    );
+    expect(screen.getByRole('link', { name: 'Schedule a report' })).toHaveAttribute(
+      'href',
+      '/reports/schedules/new',
+    );
+  });
+
+  it('pausing one sends the version read, and the list is read again', async () => {
+    await renderApp('/reports/schedules', await signedIn('owner'));
+    await waitFor(() => expect(screen.getByRole('table')).toHaveTextContent('Every day at 06:30'), {
+      timeout: 5000,
+    });
+    const table = screen.getByRole('table');
+    const pause = within(table).getByRole('button', {
+      name: 'Pause Sales by day, channel and payment method',
+    });
+    mock.requests = [];
+    await userEvent.click(pause);
+    await waitFor(() =>
+      expect(mock.requests.map((url) => url.pathname)).toContain(
+        '/report-schedules/019a7b14-691d-77eb-bd23-878208c0005f',
+      ),
+    );
+    await waitFor(() =>
+      expect(mock.requests.map((url) => url.pathname)).toContain('/report-schedules'),
+    );
+    expect(screen.queryByText('The schedule was not changed')).toBeNull();
+  });
+
+  it('the Manager reads them but cannot schedule, pause or change one', async () => {
+    await renderApp('/reports/schedules', await signedIn('manager'));
+    // The loading table is replaced by the answered one: read it again once it has the rows.
+    await waitFor(() => expect(screen.getByRole('table')).toHaveTextContent('Every day at 06:30'), {
+      timeout: 5000,
+    });
+    const table = screen.getByRole('table');
+    expect(within(table).queryByRole('button', { name: /^Pause / })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Schedule a report' })).toBeNull();
+  });
+
+  it('a cashier is refused the list in words', async () => {
+    await renderApp('/reports/schedules', await signedIn('cashier'));
+    expect(
+      await screen.findByText(/do not have access/i, {}, { timeout: 5000 }),
+    ).toBeInTheDocument();
+  });
+});

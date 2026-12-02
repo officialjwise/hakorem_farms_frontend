@@ -71,6 +71,7 @@ Things the frontend needs that `contract/openapi.yaml` does not yet offer, or mu
 | CR-065 | 2026-11-25 | Answered (2.53.0), built  |
 | CR-066 | 2026-11-25 | Answered (2.54.0)         |
 | CR-067 | 2026-12-01 | Answered (2.59.0), built  |
+| CR-068 | 2026-12-02 | Open                      |
 
 ## CR-001. Stock valuation is at cost, and cost and price are never the same field
 
@@ -1222,3 +1223,14 @@ The server returns the rest to stock (or keeps it on the van for a reattempt, as
 **Until this lands:** the 202 is said on screen until the page is left (A-F10-33). After a reload, asking again is refused in words (`REVERSAL_PENDING`, `RESOLUTION_PENDING`), and the request is in the approval inbox. When it lands, the console shows a lasting "waits for approval" notice on both pages: what was asked, by whom and when, that it waits on an Owner or a Manager who did not ask, the expiry, and a link to the request for those who can open it.
 
 **Answered in 2.59.0 (B12 continued 12, ADR-0111), built in F10s:** `Payment.pendingApproval` and `ReconciliationBreak.pendingApproval` (`PendingApproval`, `ApprovalWaitsOn`), as asked. Both pages show it as a lasting notice, after a reload too, and offer nothing more to ask while it waits.
+
+## CR-068. Who a scheduled report may be sent to, for someone who cannot read staff accounts (additive)
+
+- **Raised by:** frontend F13, scheduled reports (`/reports/schedules/new`, `createReportSchedule`, 2.56.0). Low priority.
+- **Contract read first (2.63.0):**
+  - The Accountant holds `rpt.schedule.manage` but not `iam.user.read`, so `listUsers` is 403 for them. No other operation lists the staff a schedule may name.
+  - `createReportSchedule` checks each recipient (`RECIPIENT_UNKNOWN`, `RECIPIENT_NOT_PERMITTED`), so the server already knows who qualifies.
+
+**Request:** an operation, under `rpt.schedule.manage`, listing the staff who may be sent a given report at a given branch (id and display name only), for example `GET /report-schedules/recipients?reportCode=…&branchId=…`.
+
+**Until this lands:** someone without `iam.user.read` may schedule a report for themself only, which the form says in words; the Owner, who reads staff accounts, picks from the active staff and the API judges each.
