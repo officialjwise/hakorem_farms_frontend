@@ -53,6 +53,8 @@ The till loads its shell and sale screen with the document. Every other till scr
 
 **How to check it:** with the till loaded once and the network then turned off, every till route opens. That is part of F13's "POS shell boots with the network off" smoke test.
 
+**Built in F13 (ADR 0061):** the build writes `dist/sw.js` with every file it made (source maps and `.vite/` aside) and the public files, cached at install, all or nothing. `e2e/specs/console/service-worker.spec.ts` checks the list and the cache against the preview server.
+
 ## 3. Files in the build that need not be served
 
 `dist/.vite/manifest.json` is the chunk graph that `pnpm budget:console` reads. It names only files the documents already link to, so serving it does no harm, but the console image may leave it out.
@@ -171,3 +173,13 @@ The owner (2026-11-23): the portal is its own build and is served on its own sub
 - `GET https://app.<domain>/investor` and `GET https://app.<domain>/investor.html` return `<title>HaKorem Farms console</title>`.
 - Signing in on the portal sets `__Host-hk_i_at` on the portal's host and no cookie on `app.`; signing in on the console sets nothing on `investors.`.
 - `e2e/specs/investor/portal.spec.ts` checks the same against the two preview servers.
+
+## 8. The worker and the documents are revalidated; the hashed files are not (ADR 0061)
+
+The console host serves `sw.js`, `index.html`, `pos.html` and `manifest.webmanifest` with `Cache-Control: no-cache`, so a deploy reaches the next page load and the next worker check. Everything under `/assets/` has a hash in its name and is served with `Cache-Control: public, max-age=31536000, immutable`. The worker must be served from the root (`/sw.js`), with a JavaScript content type, so its scope is the whole console. The API under `/api/v1` keeps its own headers: the worker never answers it.
+
+**How to check it** (F13 smoke suite, against staging):
+
+- `GET /sw.js` answers 200, `content-type` JavaScript, `cache-control` containing `no-cache`; its text holds no `__HK_` placeholder.
+- `GET /pos` answers `cache-control` containing `no-cache`; a `GET` of one file under `/assets/` answers `immutable`.
+- With the till loaded once and the network turned off, a reload of `/pos` shows "This till is locked" for the shift's cashier (the till's offline start).

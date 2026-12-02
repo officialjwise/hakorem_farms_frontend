@@ -7,7 +7,7 @@ import {
   Trash2,
   TriangleAlert,
 } from 'lucide-react';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import {
@@ -39,6 +39,7 @@ import {
   unpricedReason,
 } from '../sale/catalogue';
 import { ChooseDialog, type Choice } from '../sale/ChooseDialog';
+import { holdUpdate } from '../../app/update';
 import { HeldSales } from '../sale/HeldSales';
 import { LineDialog, lineProblem } from '../sale/LineDialog';
 import { PayDialog } from '../sale/PayDialog';
@@ -191,6 +192,9 @@ function Selling({
 }) {
   const { t } = useTranslation('pos');
   const [lines, setLines] = useState<CartLine[]>([]);
+  // A new version waits while a sale is open, so an update never loses a cart (ADR 0061).
+  const open = lines.length > 0;
+  useEffect(() => (open ? holdUpdate() : undefined), [open]);
   const [notice, setNotice] = useState<Notice>(null);
   const [choice, setChoice] = useState<Choice | null>(null);
   const [editing, setEditing] = useState<string | null>(null);

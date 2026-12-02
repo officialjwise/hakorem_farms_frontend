@@ -95,10 +95,21 @@ const RETRY_AFTER_NETWORK_ERROR_MS = 15 * 1000;
 /** The realms a console document signs in: staff in the back office and the till, investors in the portal. */
 export type SignInRealm = 'STAFF' | 'INVESTOR';
 
+/**
+ * A device's own copy of the session, for a till reloaded with no network (ADR 0061). `keep` is told every
+ * session the server sends and null when it ends; `restore` answers only when the device can open it safely.
+ */
+export interface DeviceSession {
+  keep: (session: SessionInfo | null) => void;
+  restore: () => Promise<SessionInfo | null>;
+}
+
 export interface AuthProviderProps {
   client: AuthClient;
   /** Which sign-in this document uses: `loginStaff` (default) or `loginInvestor` (ADR 0058). */
   realm?: SignInRealm;
+  /** Only the till passes one (ADR 0061). Read when the provider mounts. */
+  deviceSession?: DeviceSession;
   children: ReactNode;
   /** Overridable for tests. */
   now?: () => number;
@@ -116,8 +127,11 @@ export function AuthProvider({
   client,
   children,
   realm = 'STAFF',
+  deviceSession,
   now = defaultNow,
 }: AuthProviderProps) {
+  // Read once: a document's device session is fixed for its life.
+  const device = useRef(deviceSession);
   const [status, setStatus] = useState<AuthStatus>('loading');
   const [session, setSession] = useState<SessionInfo | null>(null);
   const [pending, setPending] = useState<PendingStep>(null);
@@ -128,6 +142,7 @@ export function AuthProvider({
   const [bootAttempt, setBootAttempt] = useState(0);
 
   const adopt = useCallback((next: SessionInfo) => {
+    device.current?.keep(next);
     setSession(next);
     setStatus('authenticated');
     setPending(null);
@@ -167,12 +182,15 @@ export function AuthProvider({
           } catch (refreshError) {
             if (!live) return;
             // A NetworkError is an ApiError with status 0: no answer is not the same as a refused session.
-            setStatus(
-              refreshError instanceof ApiError && !(refreshError instanceof NetworkError)
-                ? 'anonymous'
-                : 'error',
-            );
+            if (refreshError instanceof ApiError && !(refreshError instanceof NetworkError)) {
+              device.current?.keep(null);
+              setStatus('anonymous');
+            } else {
+              await unreachable();
+            }
           }
+        } else if (live && error instanceof NetworkError) {
+          await unreachable();
         } else if (live) {
           setStatus('error');
         }
@@ -180,6 +198,20 @@ export function AuthProvider({
     })();
     function adoptIf(isLive: boolean, next: SessionInfo) {
       if (isLive) adopt(next);
+    }
+    /**
+     * The server could not be reached. A till may start from its own copy, locked (ADR 0061); the silent
+     * refresh below then keeps trying, and the server's answer replaces the copy once it comes.
+     */
+    async function unreachable() {
+      const kept = await device.current?.restore().catch(() => null);
+      if (!live) return;
+      if (kept) {
+        setSession(kept);
+        setStatus('authenticated');
+      } else {
+        setStatus('error');
+      }
     }
     return () => {
       live = false;
@@ -199,6 +231,7 @@ export function AuthProvider({
       } catch (error) {
         if (!live) return;
         if (error instanceof ApiError && error.status === 401) {
+          device.current?.keep(null);
           setSession(null);
           setStatus('expired');
         } else if (error instanceof NetworkError || !(error instanceof ApiError)) {
@@ -303,6 +336,7 @@ export function AuthProvider({
     try {
       await client.logout();
     } finally {
+      device.current?.keep(null);
       setSession(null);
       setPending(null);
       setSignedOut(true);
@@ -322,6 +356,7 @@ export function AuthProvider({
   );
 
   const expire = useCallback(() => {
+    device.current?.keep(null);
     setSession(null);
     setPending(null);
     setStatus('expired');

@@ -31,6 +31,7 @@ With the stub gone from the app (ADR 0024), the console's tests still need a ser
 - **One clock for both sides.** `api.installClock(page, time)` and `api.fastForward(page, ms)` move Playwright's clock and the fake's together. The server's moves first, so a timer the jump fires is answered at the new time.
 - Playwright starts Prism (`pnpm dev:mock`) beside the two app servers, reusing one already running outside CI.
 - The service worker has no `fetch` handler (ADR 0013), so it never takes a request away from `context.route`. The PWA spec still checks that it registers. If F13 gives it a fetch handler, revisit this.
+- **Revisited in F13 (ADR 0061):** the worker has a `fetch` handler now, and it never answers an API request, so `context.route` still sees every one. Specs run with `serviceWorkers: 'block'` by default; the PWA specs allow the worker.
 
 ## Consequences
 

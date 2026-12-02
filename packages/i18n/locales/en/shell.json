@@ -157,5 +157,12 @@
     "open": "Your account: {{name}}",
     "grant": "{{role}} at {{branch}}",
     "sessions": "Your signed-in devices"
+  },
+  "update": {
+    "title": "A new version of the console is ready",
+    "body": "It starts when you reload. Save anything you are typing first.",
+    "tillBody": "It starts when you reload. No sale is open, so nothing is lost.",
+    "afterSale": "Finish or hold the sale that is open, then reload to start it.",
+    "reload": "Reload to update"
   }
 }

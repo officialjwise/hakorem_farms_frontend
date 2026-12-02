@@ -12,6 +12,7 @@ import type {
   TillPinPolicy,
   TillSignOut,
 } from '../pin/pin';
+import type { SessionInfo } from '../../auth/types';
 import type { CartLine } from './cart';
 
 type Schemas = components['schemas'];
@@ -202,6 +203,11 @@ export interface TillMeta {
   pinSignOuts: TillSignOut[];
   /** The till is locked until its cashier's PIN opens it. Kept, so a reload stays locked. */
   locked: boolean;
+  /**
+   * The session as the server last sent it, so a till reloaded with no network can start, locked, for the
+   * shift's cashier (ADR 0061). Forgotten with the PINs. Absent in a store an earlier build wrote.
+   */
+  session?: SessionInfo | null;
 }
 
 export interface TillSnapshot {
@@ -226,6 +232,7 @@ export const EMPTY_META: TillMeta = {
   pinEvents: [],
   pinSignOuts: [],
   locked: false,
+  session: null,
 };
 
 /** Someone whose verifier the server sent below the owner's floor: named, never stored or checked. */

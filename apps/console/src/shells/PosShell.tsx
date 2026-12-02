@@ -9,6 +9,7 @@ import { getTill, hasTill, useTill } from '../pos/offline/till';
 import { LazySetTillPin, LazyTillLocked } from '../pos/parts';
 import { preloadTillScreens } from '../pos/routes';
 import { OfflineBanner, OfflineIndicator } from './OfflineIndicator';
+import { UpdateNotice } from './UpdateNotice';
 
 /**
  * The POS frame: full screen, no sidebar, large touch targets. Items are found by tapping and searching on
@@ -183,6 +184,9 @@ export function PosShell() {
           ))}
       </nav>
       <OfflineBanner />
+      <div className="px-4 pt-3 empty:hidden">
+        <UpdateNotice till />
+      </div>
       {/* Kept mounted while locked, so a sale under way is as it was when the till opens again. */}
       <main id="main" hidden={locked} className="min-w-0 flex-1 p-4">
         <Outlet />

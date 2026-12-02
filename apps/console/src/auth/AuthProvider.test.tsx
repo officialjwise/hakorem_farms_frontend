@@ -1,13 +1,19 @@
 import { act, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { AuthProvider, MIN_REFRESH_INTERVAL_MS, REFRESH_LEAD_MS, useAuth } from './AuthProvider';
+import {
+  AuthProvider,
+  MIN_REFRESH_INTERVAL_MS,
+  REFRESH_LEAD_MS,
+  useAuth,
+  type DeviceSession,
+} from './AuthProvider';
 
 it('keeps silent refreshes at least 30 s apart', () => {
   expect(MIN_REFRESH_INTERVAL_MS).toBe(30_000);
 });
 import { ACCESS_TTL_MS } from '../test/fakeAuthServer';
 import { fakeBrowser } from '../test/fakeFetch';
-import { ApiError, NetworkError, type AuthClient } from './types';
+import { ApiError, NetworkError, type AuthClient, type SessionInfo } from './types';
 
 const CASHIER = { identifier: 'adwoa.darko@hakoremfarms.com', password: 'Mango-Season-2026!' };
 
@@ -21,9 +27,18 @@ function Probe() {
   );
 }
 
-async function mount(client: AuthClient) {
+function SignOutProbe() {
+  const auth = useAuth();
+  return (
+    <button type="button" onClick={() => void auth.logout()}>
+      out
+    </button>
+  );
+}
+
+async function mount(client: AuthClient, deviceSession?: DeviceSession) {
   render(
-    <AuthProvider client={client}>
+    <AuthProvider client={client} {...(deviceSession ? { deviceSession } : {})}>
       <Probe />
     </AuthProvider>,
   );
@@ -60,6 +75,89 @@ describe('AuthProvider: silent refresh and expiry', () => {
       getCurrentSession: () => Promise.reject(new NetworkError()),
     });
     expect(screen.getByText(/status:error/)).toBeInTheDocument();
+  });
+
+  describe('a device’s own copy of the session (ADR 0061)', () => {
+    /** A device that keeps what it is told, and gives it back only when it says it can open it. */
+    function device(canOpen: boolean) {
+      const kept: (SessionInfo | null)[] = [];
+      const deviceSession: DeviceSession = {
+        keep: (session) => void kept.push(session),
+        restore: async () => (canOpen ? (kept.findLast((s) => s !== null) ?? null) : null),
+      };
+      return { kept, deviceSession };
+    }
+
+    it('keeps every session the server sends, and forgets it at sign-out', async () => {
+      const client = fakeBrowser().client;
+      await client.loginStaff(CASHIER);
+      const { kept, deviceSession } = device(true);
+      render(
+        <AuthProvider client={client} deviceSession={deviceSession}>
+          <SignOutProbe />
+        </AuthProvider>,
+      );
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(0);
+      });
+      expect(kept.at(-1)?.principal.displayName).toBe('Adwoa Darko');
+      await act(async () => {
+        screen.getByRole('button', { name: 'out' }).click();
+        await vi.advanceTimersByTimeAsync(0);
+      });
+      expect(kept.at(-1)).toBeNull();
+    });
+
+    it('starts from the device’s copy only when the server cannot be reached, and the server’s answer replaces it', async () => {
+      const browser = fakeBrowser();
+      const client = browser.client;
+      const signedIn = await client.loginStaff(CASHIER);
+      const { kept, deviceSession } = device(true);
+      kept.push(signedIn.session);
+      let reachable = false;
+      await mount(
+        {
+          ...client,
+          getCurrentSession: () =>
+            reachable ? client.getCurrentSession() : Promise.reject(new NetworkError()),
+          refreshSession: () =>
+            reachable ? client.refreshSession() : Promise.reject(new NetworkError()),
+        },
+        deviceSession,
+      );
+      expect(screen.getByText(/status:authenticated/)).toBeInTheDocument();
+      expect(screen.getByText(/user:Adwoa Darko/)).toBeInTheDocument();
+      const fromDevice = kept.length;
+
+      // The silent refresh runs as it would for any session, and keeps trying while the server cannot be
+      // reached; once it answers, its session is the one kept.
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(ACCESS_TTL_MS - REFRESH_LEAD_MS);
+      });
+      expect(kept.length).toBe(fromDevice);
+      reachable = true;
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(20_000);
+      });
+      expect(kept.length).toBeGreaterThan(fromDevice);
+      expect(screen.getByText(/status:authenticated/)).toBeInTheDocument();
+    });
+
+    it('says the error in words when the device cannot open its copy', async () => {
+      const client = fakeBrowser().client;
+      await mount(
+        { ...client, getCurrentSession: () => Promise.reject(new NetworkError()) },
+        device(false).deviceSession,
+      );
+      expect(screen.getByText(/status:error/)).toBeInTheDocument();
+    });
+
+    it('never uses the copy when the server answers that there is no session', async () => {
+      const { kept, deviceSession } = device(true);
+      kept.push(null);
+      await mount(fakeBrowser().client, deviceSession);
+      expect(screen.getByText(/status:anonymous/)).toBeInTheDocument();
+    });
   });
 
   it('refreshes silently a minute before the access token expires, and stays signed in', async () => {

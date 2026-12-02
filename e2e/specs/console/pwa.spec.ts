@@ -1,6 +1,7 @@
 import { expect, test } from '../../support/test';
 
 test.describe('installable PWA', () => {
+  test.use({ serviceWorkers: 'allow' });
   test('links a manifest with the fields an install needs, and its icons load', async ({
     page,
     request,

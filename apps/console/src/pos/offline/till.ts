@@ -27,6 +27,7 @@ import {
   type TillPinVerifierList,
   type TillSignOut,
 } from '../pin/pin';
+import type { SessionInfo } from '../../auth/types';
 import type { CounterSaleBuyer } from './buyer';
 import type { CartLine, OtherTender } from './cart';
 import { buildSale } from './sale';
@@ -640,8 +641,41 @@ export class Till {
     const snapshot = this.state.snapshot;
     if (snapshot === null) return;
     await this.store.saveLocalAuth(null);
-    await this.store.saveMeta({ ...snapshot.meta, locked: false });
+    await this.store.saveMeta({ ...snapshot.meta, locked: false, session: null });
     await this.reload();
+  }
+
+  /**
+   * Keeps the session the server last sent, or forgets it (null), so the till can start with no network
+   * (ADR 0061). It holds who is signed in and what they may do, never a password or a cookie.
+   */
+  async keepSession(session: SessionInfo | null): Promise<void> {
+    await this.start();
+    const snapshot = this.state.snapshot;
+    if (snapshot === null) return;
+    if (session === null && (snapshot.meta.session ?? null) === null) return;
+    await this.store.saveMeta({ ...snapshot.meta, session });
+    await this.reload();
+  }
+
+  /**
+   * The kept session, for a till reloaded with no network (ADR 0061), and only when it can be opened the way
+   * a running till is: an enrolled device, an open shift that is the kept person's, a session the server has
+   * not yet ended by its own date, and that cashier's strong PIN here and not locked out. The till is locked
+   * first, so nothing is sold until that PIN is entered. Anything less starts nothing.
+   */
+  async restoreSession(): Promise<SessionInfo | null> {
+    await this.start();
+    const snapshot = this.state.snapshot;
+    const kept = snapshot?.meta.session ?? null;
+    if (snapshot === null || kept === null || snapshot.device === null || snapshot.shift === null) {
+      return null;
+    }
+    if (kept.principal.id !== snapshot.shift.cashierId) return null;
+    if (!(Date.parse(kept.refreshExpiresAt) > this.now().getTime())) return null;
+    if (!this.canLock()) return null;
+    await this.lock();
+    return this.state.snapshot?.meta.locked === true ? kept : null;
   }
 
   /**

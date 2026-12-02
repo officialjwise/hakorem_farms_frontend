@@ -15,6 +15,7 @@ import {
   ThemeToggle,
 } from './header/HeaderTools';
 import { Sidebar, SidebarLinks } from './Sidebar';
+import { UpdateNotice } from './UpdateNotice';
 
 /**
  * The back office frame (F5b, F5c): a top bar with the menu (a sheet below 64rem), the page's title, search,
@@ -100,6 +101,9 @@ export function BackOfficeShell() {
             aria-label={t('backOffice.mainLabel')}
             className="min-w-0 flex-1 p-4 outline-none lg:p-6"
           >
+            <div className="mb-4 empty:hidden">
+              <UpdateNotice />
+            </div>
             <PermissionGate>
               <Outlet />
             </PermissionGate>
