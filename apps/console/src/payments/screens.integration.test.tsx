@@ -59,7 +59,7 @@ describe('the payment checks', () => {
     );
     // Its resolution already waits (CR-067, 2.59.0): the check says so, read from the record itself,
     // and offers nothing more to ask until it is decided.
-    const waiting = alertWith('Resolving this check waits for approval');
+    const waiting = alertWith('Resolving this check waits for approval') as HTMLElement;
     expect(waiting).toHaveTextContent('Resolve settlement not found of GH₵180.00');
     expect(waiting).toHaveTextContent('Asked by Yaw Agyeman');
     expect(waiting).toHaveTextContent('A different Manager or Owner decides it');
