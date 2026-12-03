@@ -71,6 +71,9 @@ for (const scheme of ['light', 'dark'] as const) {
 
     test('the till, on a device that is not a till', async ({ page }) => {
       await signIn(page, USERS.cashier, '/pos');
+      // Sign-in hands over to the till's own document (ADR 0030), a full load: wait until that document
+      // has drawn, or the sweep's first visit to /pos aborts it.
+      await page.getByText('This till is not set up').waitFor();
       await sweep(
         page,
         TILL_ROUTES.filter((route) => route.startsWith('/pos')),
