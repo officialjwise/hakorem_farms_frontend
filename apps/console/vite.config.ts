@@ -9,10 +9,12 @@ import { INVESTOR_DOCUMENT } from './src/investor/entry.ts';
 import { assertShopUrlSet } from './src/lib/shopAddress.ts';
 import { assertSwitchesAllowed } from './src/requested/switch.ts';
 import { serviceWorkerPlugin } from './vite.serviceWorker.ts';
-import { buildDefines, mockProxy, STAFF_COOKIE } from './vite.shared.ts';
+import { buildDefines, localApiProxy, mockProxy, STAFF_COOKIE } from './vite.shared.ts';
 
 /** The console's hosts hold the staff cookie only (ADR 0058): the portal is its own build and host. */
 const consoleMockProxy = mockProxy(STAFF_COOKIE);
+/** `/mock` to Prism, and `/api` to the API on this computer (docs/LOCAL_TESTING.md). */
+const proxy = { ...consoleMockProxy, ...localApiProxy() };
 
 /**
  * Two documents, two entries (ADR 0030): index.html is the back office and pos.html is the till. The dev
@@ -84,8 +86,8 @@ export default defineConfig(({ mode, isPreview }) => {
       // in docs/PERFORMANCE_BUDGET.md, and `pnpm budget:console` fails when a document goes over it.
       chunkSizeWarningLimit: Number.POSITIVE_INFINITY,
     },
-    server: { proxy: consoleMockProxy },
-    preview: { proxy: consoleMockProxy },
+    server: { proxy },
+    preview: { proxy },
     test: {
       environment: 'jsdom',
       globals: true,

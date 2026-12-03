@@ -40,6 +40,32 @@ export function mockProxy(cookieName: string): Record<string, ProxyOptions> {
 }
 
 /**
+ * The API running on this computer, at the address the contract lists for local development
+ * (`http://localhost:3000/v1`), for testing a build against real data before deployment
+ * (docs/LOCAL_TESTING.md, ADR 0063).
+ */
+export const LOCAL_API = 'http://localhost:3000';
+/** The path a build for the local API calls, the same as in staging and production (DEPLOYMENT section 4). */
+export const API_PATH = '/api';
+
+/**
+ * Forwards `/api/...` on this dev or preview server to the local API's `/...`, as the reverse proxy does in
+ * production (`handle_path /api/*`, DEPLOYMENT section 4). The browser's calls stay on the build's own
+ * address, so the session cookies are set on that host alone and there is no CORS, as online. The `Host`
+ * the browser sent is kept, as Caddy keeps it. A build talks to it only when HK_API_BASE_URL is `/api/v1`
+ * (ADR 0019): it decides nothing, and nothing answers it unless the API is running.
+ */
+export function localApiProxy(): Record<string, ProxyOptions> {
+  return {
+    [`^${API_PATH}(/|$)`]: {
+      target: LOCAL_API,
+      changeOrigin: false,
+      rewrite: (path) => path.slice(API_PATH.length) || '/',
+    },
+  };
+}
+
+/**
  * The build-time values both builds replace (ADR 0019, ADR 0046, ADR 0056). HK_API_BASE_URL is the one
  * variable that decides mock or real API; the literal `process.env.HK_API_BASE_URL` in @hakorem/api-client
  * is replaced here. Unit tests (mode `test`) read the others live, so a test can switch a request on.

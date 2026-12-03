@@ -1,6 +1,16 @@
 import { fileURLToPath } from 'node:url';
 import type { NextConfig } from 'next';
 
+/**
+ * The shop on this computer against the API on this computer (docs/LOCAL_TESTING.md, ADR 0063). In
+ * production the reverse proxy sends `/api` on the shop's own host to the API (DEPLOYMENT section 4), so
+ * the browser's calls are same-origin and carry the guest cookie. A build for the local API has the same
+ * shape: HK_API_BASE_URL is the shop's own `/api/v1`, and `next start` forwards `/api/...` to the API's
+ * `/...` at the address the contract lists for local development. Only that build forwards anything.
+ */
+const LOCAL_SHOP_API = 'http://localhost:3100/api/v1';
+const LOCAL_API = 'http://localhost:3000';
+
 const config: NextConfig = {
   // The workspace packages ship TypeScript source (ADR 0002), so Next compiles them.
   transpilePackages: ['@hakorem/ui', '@hakorem/i18n', '@hakorem/api-client', '@hakorem/data'],
@@ -29,6 +39,10 @@ const config: NextConfig = {
       { source: '/track/:token*', headers: privateLink },
       { source: '/checkout/return', headers: privateLink },
     ];
+  },
+  async rewrites() {
+    if (process.env.HK_API_BASE_URL !== LOCAL_SHOP_API) return [];
+    return [{ source: '/api/:path*', destination: `${LOCAL_API}/:path*` }];
   },
   reactStrictMode: true,
   // ESLint runs once, from the repository root (`pnpm lint`), with the token and a11y rules. Next's own pass would be a second, weaker copy.
