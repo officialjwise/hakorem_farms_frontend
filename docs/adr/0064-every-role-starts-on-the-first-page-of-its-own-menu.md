@@ -30,6 +30,7 @@ Option 3.
 
 ## Consequences
 
-- The menu's order is now also each role's start page. With the fake API's roles: the Manager and the Accountant start on Approvals, Sales on Orders, the Storekeeper on Picking, the Farm hand on Labels. Reordering the menu changes them; `menu.test.ts` names each one, so a reorder is a visible decision.
+- The menu's order is now also each role's start page. With the fake API's roles: the Manager and the Accountant start on Approvals, Sales on Orders, the Storekeeper on Picking, the Farm hand on Weights. Reordering the menu changes them; `menu.test.ts` names each one, so a reorder is a visible decision.
+- **Amended 2026-12-03 (the owner):** Labels moved from the Stock group into Catalogue, beside Products, so the Farm hand starts on Weights instead of Labels. No other role's start changed; `menu.test.ts` and `start-page.spec.ts` prove it.
 - The till's bundle carries the menu data (no icons) for its "Back office" button.
 - Revisit if the owner wants a role to start somewhere its menu does not put first: that would be a per-role start setting, which this deliberately avoids.

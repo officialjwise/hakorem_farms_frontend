@@ -12,6 +12,9 @@ import {
  * "The dashboard is for the owner". The Owner keeps the dashboard, the Cashier goes to the till's sale
  * screen, the Driver to today's run, and every other role to the first page of its own menu. Signed in as
  * a person does, with no `next`, at 360 px; each landing passes axe with no sideways scroll.
+ *
+ * Labels sits in Catalogue beside Products (the owner, 2026-12-03), so the Farm hand starts on Weights;
+ * every other role's start is the one it had before the move, which this table proves.
  */
 
 const REFUSAL = 'The dashboard is for the owner';
@@ -35,7 +38,7 @@ const LANDINGS = [
     path: '/fulfilments',
     heading: 'Picking',
   },
-  { role: 'farm hand', user: USERS.farmHand, totp: false, path: '/labels', heading: 'Labels' },
+  { role: 'farm hand', user: USERS.farmHand, totp: false, path: '/weights', heading: 'Weights' },
   { role: 'driver', user: USERS.driver, totp: false, path: '/driver', heading: "Today's run" },
 ] as const;
 

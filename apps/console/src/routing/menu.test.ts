@@ -31,7 +31,7 @@ describe('where each role starts after sign-in (the owner, 2026-12-03; ADR 0064)
     ['accountant', ACCOUNTANT_ENROLLED, '/approvals'],
     ['sales', USERS.sales.identifier, '/orders'],
     ['storekeeper', USERS.storekeeper.identifier, '/fulfilments'],
-    ['farm hand', USERS.farmHand.identifier, '/labels'],
+    ['farm hand', USERS.farmHand.identifier, '/weights'],
   ])('the %s starts on the first page of their own menu, %s', (_role, identifier, start) => {
     const can = canOf(identifier);
     expect(firstPage(can)).toBe(start);
@@ -50,6 +50,36 @@ describe('where each role starts after sign-in (the owner, 2026-12-03; ADR 0064)
   it('a person who holds nothing the menu needs still has a first page: Settings', () => {
     expect(firstPage(() => false)).toBe('/settings');
     expect(firstBackOfficePage(() => false)).toBe('/settings');
+  });
+});
+
+describe('Labels beside Products in Catalogue (the owner, 2026-12-03)', () => {
+  it('Labels is in Catalogue, straight after Products, and no longer in Stock', () => {
+    const keys = (group: string) =>
+      MENU_GROUPS.find((g) => g.key === group)?.items.map((item) => item.key) ?? [];
+    expect(keys('stock')).not.toContain('labels');
+    const catalogue = keys('catalogue');
+    expect(catalogue.indexOf('labels')).toBe(catalogue.indexOf('products') + 1);
+  });
+
+  it("moves only the Farm hand's start page", () => {
+    // Every fake person's start before the move (F13c), the Farm hand's aside.
+    const before: Record<string, string> = {
+      Owner: '/',
+      Manager: '/approvals',
+      Cashier: '/pos',
+      Storekeeper: '/fulfilments',
+      Driver: '/driver',
+      'Farm hand': '/labels',
+      Accountant: '/approvals',
+      Sales: '/orders',
+    };
+    for (const [identifier, user] of Object.entries(FAKE_USERS)) {
+      if (user.realm === 'INVESTOR') continue;
+      const start = firstPage(canOf(identifier));
+      if (user.roleName === 'Farm hand') expect(start).toBe('/weights');
+      else expect(start, user.roleName).toBe(before[user.roleName]);
+    }
   });
 });
 

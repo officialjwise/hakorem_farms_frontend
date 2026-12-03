@@ -127,7 +127,6 @@ export const MENU_GROUPS: readonly MenuGroup[] = [
         permission: 'inv.stock_take.read',
       },
       { key: 'movements', path: '/movements', permission: 'inv.movement.read' },
-      { key: 'labels', path: '/labels', permission: 'mdm.product.read' },
     ],
   },
   {
@@ -170,6 +169,8 @@ export const MENU_GROUPS: readonly MenuGroup[] = [
     key: 'catalogue',
     items: [
       { key: 'products', path: '/products', permission: 'mdm.product.read' },
+      // Printed from products, so beside them (the owner, 2026-12-03: the Farm hand then starts on Weights).
+      { key: 'labels', path: '/labels', permission: 'mdm.product.read' },
       { key: 'categories', path: '/categories', permission: 'mdm.category.read' },
       { key: 'units', path: '/units', permission: 'mdm.product.read' },
       { key: 'species', path: '/species', permission: 'mdm.species.read' },
