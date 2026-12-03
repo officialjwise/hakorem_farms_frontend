@@ -58,7 +58,11 @@ function registerServiceWorker() {
     const register = () => {
       navigator.serviceWorker
         .register('/sw.js')
-        .then((registration) => watchForUpdates(registration))
+        // A browser that blocks workers (a privacy setting, or Playwright's `serviceWorkers: 'block'`) can
+        // answer with no registration: then there is nothing to watch, and nothing has failed.
+        .then((registration: ServiceWorkerRegistration | undefined) => {
+          if (registration !== undefined) watchForUpdates(registration);
+        })
         .catch((error: unknown) => {
           console.error('[console] service worker registration failed', error);
         });
