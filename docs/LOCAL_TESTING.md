@@ -75,6 +75,8 @@ The logins come from the backend's guide. The Owner, the Manager, the Accountant
 
 **To test the till offline**, use Chrome's own switch: More tools, Developer tools, Network, then choose Offline. Turning off the Mac's Wi-Fi does not cut the till off from an API on the same Mac.
 
+**Where each person lands after signing in** (ADR 0064): the Owner on the dashboard, the Cashier on the till's sale screen, the Driver on today's run, and everyone else on the first page of their own menu. Nobody but the Owner should ever see "The dashboard is for the owner", or a Dashboard item in their menu; if anyone does, write it down.
+
 Tick each line as you go. Every failure should leave words on the screen saying what happened; a page that only flashes a message and forgets it, a figure that looks wrong, or a page you cannot read at phone width is worth writing down with the time.
 
 ### Owner (back office)
@@ -160,7 +162,7 @@ pnpm test:e2e:local
 
 It builds the three apps for the local API, starts them (or uses them if `pnpm serve:local` is already running), and runs `e2e/local/` in Chromium at phone width, 360 px:
 
-- every staff role signs in and opens **every page in its own menu**, each checked for an error on the page, the accessibility rules (axe) and sideways scroll;
+- every staff role signs in, **lands on its own first page** (the Owner the dashboard, the Cashier the till, the Driver today's run, everyone else the first page of their menu), and opens **every page in its own menu**, each checked for an error on the page, the accessibility rules (axe) and sideways scroll;
 - the till: a manager sets the browser up as a till, the cashier opens a shift, rings up one item, takes cash and sees the sale reach the server;
 - the investor opens every page of the portal;
 - a visitor finds a product, adds it to the basket (a real cart) and reaches checkout. Nothing is ordered.
