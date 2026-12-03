@@ -176,7 +176,7 @@ The owner (2026-11-23): the portal is its own build and is served on its own sub
 
 ## 8. The worker and the documents are revalidated; the hashed files are not (ADR 0061)
 
-The console host serves `sw.js`, `index.html`, `pos.html` and `manifest.webmanifest` with `Cache-Control: no-cache`, so a deploy reaches the next page load and the next worker check. Everything under `/assets/` has a hash in its name and is served with `Cache-Control: public, max-age=31536000, immutable`. The worker must be served from the root (`/sw.js`), with a JavaScript content type, so its scope is the whole console. The API under `/api/v1` keeps its own headers: the worker never answers it.
+The console host serves `sw.js`, `index.html`, `pos.html`, `manifest.webmanifest` and the till's `pos.webmanifest` with `Cache-Control: no-cache`, and both manifests with the content type `application/manifest+json`, so a deploy reaches the next page load and the next worker check. Everything under `/assets/` has a hash in its name and is served with `Cache-Control: public, max-age=31536000, immutable`. The worker must be served from the root (`/sw.js`), with a JavaScript content type, so its scope is the whole console. The API under `/api/v1` keeps its own headers: the worker never answers it.
 
 **How to check it** (F13 smoke suite, against staging):
 

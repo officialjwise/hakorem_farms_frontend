@@ -41,7 +41,12 @@ test('the worker caches every file the build made, and never answers the API', a
   const worker = await (await request.get('/sw.js')).text();
   const listed = JSON.parse(/JSON\.parse\('(.*?)'\)/.exec(worker)?.[1] ?? '[]') as string[];
   expect(listed).toEqual(
-    expect.arrayContaining(['/index.html', '/pos.html', '/manifest.webmanifest']),
+    expect.arrayContaining([
+      '/index.html',
+      '/pos.html',
+      '/manifest.webmanifest',
+      '/pos.webmanifest',
+    ]),
   );
   // Every on-demand till and back-office chunk (DEPLOYMENT section 2, ADR 0032).
   expect(

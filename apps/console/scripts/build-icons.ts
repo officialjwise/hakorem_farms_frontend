@@ -115,12 +115,28 @@ const manifest = {
   shortcuts: [{ name: 'Point of sale', short_name: 'POS', url: '/pos' }],
 };
 
+/**
+ * The till's own manifest, linked from pos.html (the owner, 2026-12-03: "Install this till"). Its own `id`
+ * makes the installed till an app of its own, beside an installed back office, and it opens at the sale.
+ * The scope stays the whole console, so the till's sign-in pages open inside it.
+ */
+const tillManifest = {
+  ...manifest,
+  name: 'HaKorem Farms till',
+  short_name: 'HaKorem till',
+  description: 'HaKorem Farms point of sale.',
+  id: '/pos',
+  start_url: '/pos',
+  shortcuts: undefined,
+};
+
 const files: [string, string | Buffer][] = [
   ['icons/icon.svg', svg],
   ['icons/icon-192.png', png(192, true)],
   ['icons/icon-512.png', png(512, true)],
   ['icons/icon-maskable-512.png', png(512, false)],
   ['manifest.webmanifest', JSON.stringify(manifest, null, 2) + '\n'],
+  ['pos.webmanifest', JSON.stringify(tillManifest, null, 2) + '\n'],
 ];
 
 let stale = false;

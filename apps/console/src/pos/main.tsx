@@ -2,8 +2,12 @@ import { boot } from '../app/boot';
 import { ENTRY_NAMESPACES } from '../app/entries';
 import { consoleApi } from '../data/api';
 import { attachDeviceCredential } from '../data/session';
+import { listenForInstall } from './install';
 import { browserStore, configureTill } from './offline/till';
 import { posRoutes } from './routes';
+
+// The browser's install offer comes once and early, before the setup screen loads: keep it for the button.
+listenForInstall();
 
 // The till on this device (ADR 0043), and its credential on the operations that ask for it (ADR 0044).
 const till = configureTill({ store: browserStore(), call: consoleApi.call });

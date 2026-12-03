@@ -152,7 +152,14 @@
     "enrolledTitle": "This device is a till",
     "enrolledAt": "Set up",
     "enrolledBody": "To move it to another register, a manager revokes it in the back office and sets it up again.",
-    "toSale": "Go to the sale"
+    "toSale": "Go to the sale",
+    "install": {
+      "title": "Install this till",
+      "body": "Put the till on this device's home screen. It then opens from its own icon, full screen, straight to the sale.",
+      "button": "Install this till",
+      "installed": "The till is installed on this device. Open it from its icon on the home screen.",
+      "unavailable": "This browser has not offered to install the till. In Chrome, open the browser menu and choose Install or Add to Home screen. On an iPad, tap Share, then Add to Home Screen."
+    }
   },
   "printer": {
     "title": "Receipt printer",
