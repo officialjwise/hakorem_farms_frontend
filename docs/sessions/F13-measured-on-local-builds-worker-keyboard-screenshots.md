@@ -101,10 +101,11 @@ The earlier phases' folders are their own record and were not taken again; `pnpm
 
 **Integration** (the real Prism): console 298 (F10s 294), storefront 27 (F10s 25).
 
-**Two fixes the full e2e run found, after the keyboard and screenshot work:**
+**Three fixes the e2e runs found, after the keyboard and screenshot work:**
 
 - **A browser that blocks service workers logged an error on every page.** `register()` can answer with no registration where workers are blocked (a privacy setting, or Playwright's block), and the update watcher read from it. It now watches nothing and logs nothing. `wrong-role.spec.ts`, which fails on any console error, caught it (20 tests).
 - **The till sweep sometimes aborted the till's own page load** (2 of 6 runs): sign-in hands over to `pos.html` with a full load, and the sweep visited `/pos` before it finished. It now waits for the till to draw: 10 of 10.
+- **The card return's waiting state scrolled sideways on CI** (3 px, `checkout-card.spec.ts`, the wider-text check). CI's fonts are wider than this machine's, so it passed here. The "Check my payment again" button sat in the notice's action slot, and a button label does not wrap, so the slot's padding and icon column pushed the column past 360 px. The button now sits under the notice, and has room here even at 0.15em, where it overflowed by 7 px before.
 
 ## Moved from the mock to the real API
 
@@ -123,19 +124,19 @@ The earlier phases' folders are their own record and were not taken again; `pnpm
 
 ## Gates, each run on its own
 
-| Check                                        | Exit | Count                                                                                                                 |
-| -------------------------------------------- | ---- | --------------------------------------------------------------------------------------------------------------------- |
-| `format:check`, `lint`, `typecheck`          | 0    |                                                                                                                       |
-| `sync-contract:check`                        | 0    | backend `8644bcf`, 2.63.0                                                                                             |
-| `tokens:check`, `fonts:check`, `icons:check` | 0    |                                                                                                                       |
-| `test:unit`                                  | 0    | console 445 (F10s 426), ui 901, storefront 69 (F10s 57), data 34, api-client 33, i18n 6                               |
-| `test:integration`                           | 0    | console 298 (F10s 294), storefront 27 (F10s 25)                                                                       |
-| `test:e2e`, full run                         | 0    | 490 of 490 in 14.5 minutes, none flaky. An earlier run had 22 failures from two causes, both fixed (above)            |
-| `budget:console`                             | 0    | till 240.6 of 250 kB (F10s 239.5); back office 290.5 of 300 kB (F10s 288.2); investor 208.9 of 250 kB                 |
-| `budget:storefront`                          | 0    | listings 116.2 of 120 kB, now counting the error boundary; `/r` and `/track` 115.7; `/q` 159.6, `/quote` 165.9 of 170 |
-| `test:a11y`                                  | 0    | 322 stories, 65 files                                                                                                 |
-| `lighthouse`                                 | 0    | three pages, the table in section 4                                                                                   |
-| `screenshots`                                | 0    | 24 tests, 302 files                                                                                                   |
+| Check                                        | Exit | Count                                                                                                                      |
+| -------------------------------------------- | ---- | -------------------------------------------------------------------------------------------------------------------------- |
+| `format:check`, `lint`, `typecheck`          | 0    |                                                                                                                            |
+| `sync-contract:check`                        | 0    | backend `8644bcf`, 2.63.0                                                                                                  |
+| `tokens:check`, `fonts:check`, `icons:check` | 0    |                                                                                                                            |
+| `test:unit`                                  | 0    | console 445 (F10s 426), ui 901, storefront 69 (F10s 57), data 34, api-client 33, i18n 6                                    |
+| `test:integration`                           | 0    | console 298 (F10s 294), storefront 27 (F10s 25)                                                                            |
+| `test:e2e`, full run                         | 0    | 490 of 490 in 14.5 minutes, none flaky. An earlier run had 22 failures from two causes, and CI one more, all fixed (above) |
+| `budget:console`                             | 0    | till 240.6 of 250 kB (F10s 239.5); back office 290.5 of 300 kB (F10s 288.2); investor 208.9 of 250 kB                      |
+| `budget:storefront`                          | 0    | listings 116.2 of 120 kB, now counting the error boundary; `/r` and `/track` 115.7; `/q` 159.6, `/quote` 165.9 of 170      |
+| `test:a11y`                                  | 0    | 322 stories, 65 files                                                                                                      |
+| `lighthouse`                                 | 0    | three pages, the table in section 4                                                                                        |
+| `screenshots`                                | 0    | 24 tests, 302 files                                                                                                        |
 
 ## For the owner
 
