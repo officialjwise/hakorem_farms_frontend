@@ -100,7 +100,23 @@ The contract answered CR-068, so the schedule form now asks the API who may rece
 
 ## Gates, each run on its own
 
-RESULT_GATES
+| Gate                            | Result                                                                                      |
+| ------------------------------- | ------------------------------------------------------------------------------------------- |
+| `pnpm format:check`             | pass                                                                                        |
+| `pnpm lint`                     | pass                                                                                        |
+| `pnpm typecheck`                | pass                                                                                        |
+| `pnpm tokens:check`             | pass                                                                                        |
+| `pnpm fonts:check`              | pass                                                                                        |
+| `pnpm icons:check`              | pass (the till's manifest included)                                                         |
+| `pnpm sync-contract:check`      | pass (2.64.0)                                                                               |
+| `pnpm test:unit`                | 1,495 pass (ui 902, console 451, storefront 69, data 34, api-client 33, i18n 6)             |
+| `pnpm test:integration`         | 325 pass (console 298, data 27); the mock's operation count moved to 670 for 2.64.0         |
+| `pnpm test:a11y`                | 322 pass                                                                                    |
+| `pnpm test:e2e`                 | 494 pass (16.0 minutes)                                                                     |
+| `pnpm budget:console`           | pass: the till 240.9 of 250 kB, the back office 290.5 of 300 kB, the portal 208.9 of 250 kB |
+| `pnpm budget:storefront`        | pass: listings 116.2 of 120 kB, the product page 156.1 of 160 kB                            |
+| `pnpm test:e2e:local:rehearsal` | 11 pass (4.7 minutes)                                                                       |
+| `pnpm test:e2e:local`           | not run: no backend in this container; the owner's first run                                |
 
 ## For the owner
 
