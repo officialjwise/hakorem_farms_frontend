@@ -13,7 +13,8 @@ Recorded in F0c so every later session inherits it. **These numbers are provisio
 | Largest contentful paint          | under 2.5 s                | Shared brief, NFR "Storefront load"             |
 | Listing page, compressed transfer | under 300 KB               | Shared brief, NFR "Catalogue page weight"       |
 | Accessibility category            | 100 (axe findings fail CI) | Shared brief, NFR "Accessibility" (WCAG 2.2 AA) |
-| Script, of that 300 KB            | under 120 KB               | Set here (assumption A-F0-06)                   |
+| Script, of that 300 KB, listing   | under 120 KB               | The owner, 2026-12-03 (was A-F0-06), enforced   |
+| Script, product page              | under 160 KB               | The owner, 2026-12-03, enforced                 |
 | Fonts, of that 300 KB             | under 20 KB                | Set here (assumption A-F0-06)                   |
 | Stylesheets, of that 300 KB       | under 30 KB                | Set here (assumption A-F0-06)                   |
 
@@ -27,8 +28,9 @@ Lighthouse's `simulate` throttling at **300 ms round trip, 700 Kbps down, 4x CPU
 
 `pnpm lighthouse` (ADR 0062) runs `lighthouse/run.ts`: it starts Prism, the shop's API and `next start` as the e2e run does (reusing any already up), turns `budget.json` into assertions on `lighthouserc.json`, and runs `lhci autorun` on `/`, `/c/meat` and `/p/goat-meat-15-kg-pack`, three runs each. Build the shop first: `HK_API_BASE_URL=http://127.0.0.1:4011 pnpm build:storefront`. `--base <url>` measures staging with nothing started (part two).
 
-- Fails: accessibility below 100, the largest paint over 2,500 ms, a page over 300 KB in total.
-- Warns: the per-kind sizes in `budget.json`, F0's provisional numbers (A-F0-06), until the owner sets them.
+- Fails: accessibility below 100, the largest paint over 2,500 ms, a page over 300 KB in total, and **script over 120 KB on a listing or 160 KB on a product page** (the owner, 2026-12-03).
+- Warns: the font (20 KB) and stylesheet (30 KB) sizes in `budget.json`, still F0's provisional numbers (A-F0-06).
+- `budget.json` holds one budget per page kind in Lighthouse's own format: `/*` (every page, the listing's numbers) and `/p/*` (a product page). The runner turns each into an entry of Lighthouse CI's assertion matrix, and a page takes the last budget whose path matches it, as Lighthouse's budgets do.
 - Lighthouse CI refuses a budgets file beside assertions, so `budget.json` is not passed to it as one; it stays the one place its numbers live, read by the runner and by `budgets.test.ts`.
 
 ### What costs bytes in `packages/ui` today
@@ -141,7 +143,7 @@ What the first run found, and what was cut or fixed:
 - **The listing asked for each card's 640 px photograph** (31.9 KB declared) where its 320 px one (9.2 KB) fills the card: the grid's `sizes` said "half the screen" for a card that is 158 px wide at 360 px. Ten cards were about 319 KB of photographs, the page about 500 KB. `GRID_PHOTO_SIZES` now gives each column's real width; with ten thumbs the listing is about 262 KB. `storefront.spec.ts` asserts a phone at twice the density asks only for thumbs. The photographs come from `media.hakoremfarms.com`, which a local run cannot reach, so their bytes are from the API's declared sizes until staging.
 - **The root error boundary was in every page's first load and not counted.** It drew `ErrorState` and `Button`, which brought `cn` and tailwind-merge (10.2 kB) with them: script was 128.7 KB on the listing. It now draws the same markup in plain classes (`PlainErrorState`, its markup tested equal to `ErrorState`'s), and `pnpm budget:storefront` counts the boundary: the listing pages' whole first load is 116.2 kB of 120.
 - **Accessibility was 98 on the listing:** the cards' names are level-three headings under the page's level-one. The results now carry a level-two heading for screen readers.
-- The product page's script, 157 KB, warns against the provisional 120 KB. It is not budgeted (the owner's limits cover the listing, quote, receipt and tracking pages); its extra 40 KB is the basket's data layer and the add-to-basket island.
+- The product page's script, 157 KB, warned against the provisional 120 KB. **The owner set its own limit on 2026-12-03: 160 KB, a failure above it**, and made the listing's 120 KB a failure too. Measured again the same day, all three pages passed with the script assertions as errors (product page 157.0 KB of 160, listings 116.9 KB of 120); a run against those saved results with the product limit lowered to 150 KB failed, as it should. `pnpm budget:storefront` budgets `/p/[slug]` at 160 kB the same day (156,104 B counted whole).
 
 ## Console
 

@@ -20,7 +20,8 @@ The storefront opens on cheap Android phones over 3G. Read `docs/PERFORMANCE_BUD
 | --------------------------------- | ------------------------------------------------------------------ |
 | Largest contentful paint          | under 2.5 s on simulated 3G (300 ms RTT, 700 Kbps, 4x CPU, 360 px) |
 | Listing page, compressed transfer | under 300 KB                                                       |
-| Script / fonts / stylesheets      | under 120 / 20 / 30 KB (A-F0-06)                                   |
+| Script, listing / product page    | under 120 / 160 KB, failures (the owner, 2026-12-03)               |
+| Fonts / stylesheets               | under 20 / 30 KB, warnings (A-F0-06)                               |
 | Accessibility                     | axe clean on every route                                           |
 
 Fix a miss by **cutting payload**, never by gaming the metric.

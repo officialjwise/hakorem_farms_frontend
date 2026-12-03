@@ -22,6 +22,7 @@ Option 2.
 - **`@lhci/cli` 0.16.1**, a root dev dependency, pinned exactly like the other tools.
 - **`pnpm lighthouse`** runs `lighthouse/run.ts` (Node runs it as it is, like `e2e/support/shopApi.ts`). It starts what the e2e run starts for the shop, reusing any server already up: Prism on 4010, the shop's API on 4011, `next start` on 3100. It writes `.lighthouseci/lighthouserc.json`: `lighthouserc.json` plus one assertion per number in `budget.json`, then runs `lhci autorun` on the home, `/c/meat` and a product page, three runs each, median asserted, reports to `lighthouse/.reports/` (ignored by git). `--base <url>` measures another host with nothing started: staging in part two.
 - **What fails the run:** accessibility below 100, the largest paint over 2,500 ms, and the page's total over 300 KB. **What warns:** the per-kind sizes, until the owner sets them (A-F0-06).
+- **Amended 2026-12-03 (the owner, on the F13 part one report):** script fails the run too, at 120 KB on a listing and 160 KB on a product page. `budget.json` holds a budget per page kind (`/*` and `/p/*`, Lighthouse's own format), and the runner writes them as an assertion matrix in which a page takes the last budget that matches it. Font and stylesheet still warn.
 - Chrome comes from `CHROME_PATH` where none is installed, and runs headless without the sandbox, which a container's root user cannot have.
 
 ## Consequences

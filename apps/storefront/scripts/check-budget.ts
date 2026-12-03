@@ -20,7 +20,9 @@
  *   `Input`, took them to 112,145;
  * - the receipt by its link, 120 kB, the listing pages' limit (CR-033): it is read on the server and has
  *   no island, so it loads what the layout loads and the error state's retry;
- * - an order's tracking link, 120 kB, the receipt's limit (F13): read on the server the same way.
+ * - an order's tracking link, 120 kB, the receipt's limit (F13): read on the server the same way;
+ * - a product page, 160 kB (owner, 2026-12-03, F13): it carries the basket's data layer and the
+ *   add-to-basket island. Counted whole it loaded 156,104 bytes when the limit was set.
  *
  * Every other route is reported, not budgeted.
  */
@@ -40,6 +42,7 @@ const QUOTE_PAGES = 170_000;
 const LISTING_PAGES = 120_000;
 const RECEIPT_PAGE = 120_000;
 const TRACKING_PAGE = 120_000;
+const PRODUCT_PAGE = 160_000;
 const listing = { ceiling: LISTING_PAGES };
 
 const ROUTES: RouteBudget[] = [
@@ -50,7 +53,7 @@ const ROUTES: RouteBudget[] = [
   { route: '/', entry: '/page', ...listing },
   { route: '/c/[slug]', entry: '/c/[slug]/page', ...listing },
   { route: '/search', entry: '/search/page', ...listing },
-  { route: '/p/[slug]', entry: '/p/[slug]/page', ceiling: null },
+  { route: '/p/[slug]', entry: '/p/[slug]/page', ceiling: PRODUCT_PAGE },
   { route: '/checkout', entry: '/checkout/page', ceiling: null },
   { route: '/checkout/return', entry: '/checkout/return/page', ceiling: null },
 ];

@@ -8,5 +8,15 @@
       { "resourceType": "font", "budget": 20 },
       { "resourceType": "stylesheet", "budget": 30 }
     ]
+  },
+  {
+    "path": "/p/*",
+    "timings": [{ "metric": "largest-contentful-paint", "budget": 2500 }],
+    "resourceSizes": [
+      { "resourceType": "total", "budget": 300 },
+      { "resourceType": "script", "budget": 160 },
+      { "resourceType": "font", "budget": 20 },
+      { "resourceType": "stylesheet", "budget": 30 }
+    ]
   }
 ]
