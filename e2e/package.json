@@ -7,7 +7,9 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "playwright test --grep-invert @quarantine",
     "test:quarantine": "playwright test --grep @quarantine",
-    "screenshots": "playwright test --config playwright.screenshots.config.ts --grep '@screenshots F13'"
+    "screenshots": "playwright test --config playwright.screenshots.config.ts --grep '@screenshots F13'",
+    "test:local": "playwright test --config playwright.local.config.ts",
+    "test:local:rehearsal": "HK_LOCAL_REHEARSAL=1 playwright test --config playwright.local.config.ts"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.0",
