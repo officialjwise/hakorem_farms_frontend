@@ -5,6 +5,7 @@ import { Link, NavLink, Outlet, useNavigate } from 'react-router';
 import { Alert, Button, Dialog, DialogActions, StatusBadge } from '@hakorem/ui';
 import { useAuth } from '../auth/AuthProvider';
 import { needsAttention, pendingCount } from '../pos/offline/sync';
+import { firstBackOfficePage } from '../routing/menu';
 import { getTill, hasTill, useTill } from '../pos/offline/till';
 import { LazySetTillPin, LazyTillLocked } from '../pos/parts';
 import { preloadTillScreens } from '../pos/routes';
@@ -109,9 +110,10 @@ export function PosShell() {
               {t('pos.lock')}
             </Button>
           ) : null}
+          {/* Not "/": a Cashier's start is this till (ADR 0064), so "/" would come straight back. */}
           {locked ? null : (
             <Button asChild variant="secondary" size="lg">
-              <Link to="/">{t('pos.backOffice')}</Link>
+              <Link to={firstBackOfficePage(auth.can)}>{t('pos.backOffice')}</Link>
             </Button>
           )}
           {/* On a locked till only a supervisor's PIN signs the cashier out (the lock screen). */}

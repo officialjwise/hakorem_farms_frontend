@@ -29,16 +29,10 @@ export { expect };
 /**
  * A page opened as a person uses it: its heading drawn, everything it reads loaded, no error or refusal on
  * it, axe clean and no sideways scroll at 360 px. On real data this is the check that a screen works with
- * what the API really sends, not with the contract's examples.
- *
- * `refusal` names the one refusal a page is designed to show this person: the dashboard tells every role
- * but the Owner that it is the Owner's. Any other refusal on a page the menu offered fails.
+ * what the API really sends, not with the contract's examples. No page a person's menu offers may refuse
+ * them; since ADR 0064 not even the dashboard, which is offered only to the Owner.
  */
-export async function expectPageWorks(
-  page: Page,
-  what: string,
-  { refusal }: { refusal?: string } = {},
-): Promise<void> {
+export async function expectPageWorks(page: Page, what: string): Promise<void> {
   await expect(page.getByRole('heading', { level: 1 }).first(), `${what}: no heading`).toBeVisible({
     timeout: 20_000,
   });
@@ -46,11 +40,8 @@ export async function expectPageWorks(
     timeout: 20_000,
   });
   const failed = page.locator('[data-slot="error-state"]');
-  for (const shown of await failed.all()) {
-    const words = (await shown.innerText()).trim();
-    if (refusal === undefined || !words.startsWith(refusal)) {
-      throw new Error(`${what}: the page shows "${words}"`);
-    }
+  if ((await failed.count()) > 0) {
+    throw new Error(`${what}: the page shows "${(await failed.first().innerText()).trim()}"`);
   }
   await expectNoAxeViolations(page);
   await expectNoHorizontalScroll(page);

@@ -188,14 +188,12 @@ test.describe('the shell at 1280 px', () => {
   test('the current page is marked by more than colour, and the cashier sees only their groups', async ({
     page,
   }) => {
-    await signIn(page, USERS.cashier);
+    await signIn(page, USERS.cashier, '/orders');
     const nav = page.getByRole('navigation', { name: 'Main navigation' });
-    await expect(nav.getByRole('link', { name: 'Dashboard' })).toHaveAttribute(
-      'aria-current',
-      'page',
-    );
+    await expect(nav.getByRole('link', { name: 'Orders' })).toHaveAttribute('aria-current', 'page');
     await expect(nav.getByRole('button', { name: 'Catalogue' })).toBeVisible();
     await expect(nav.getByRole('button', { name: 'Business' })).toHaveCount(0);
-    await expect(page.getByRole('alert')).toContainText('The dashboard is for the owner');
+    // The dashboard is the Owner's: not offered to the Cashier at all (ADR 0064).
+    await expect(nav.getByRole('link', { name: 'Dashboard' })).toHaveCount(0);
   });
 });

@@ -9,15 +9,16 @@ import {
 } from '../../support/helpers';
 
 test.describe('sign in', () => {
-  test('a cashier signs in and lands on the dashboard inside the back office shell', async ({
+  test('a storekeeper signs in and lands on the first page of their menu inside the back office shell', async ({
     page,
   }) => {
-    await signIn(page, USERS.cashier);
-    await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
+    await signIn(page, USERS.storekeeper);
+    // Never the dashboard's refusal (ADR 0064): the Storekeeper's first page is picking.
+    await expect(page.getByRole('heading', { level: 1, name: 'Picking' })).toBeVisible();
+    await expect(page).toHaveURL('/fulfilments');
     // Signing out lives in the account menu (F5b).
     await page.getByRole('button', { name: /^Your account: / }).click();
     await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible();
-    await expect(page).toHaveURL('/');
   });
 
   test('a signed-out visit to a deep link goes to sign-in and returns there afterwards', async ({
@@ -47,7 +48,8 @@ test.describe('sign in', () => {
     await page.keyboard.press('Tab');
     await page.keyboard.type(USERS.cashier.password);
     await page.keyboard.press('Enter');
-    await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
+    // The Cashier's start is the till's sale screen (ADR 0064).
+    await expect(page.getByRole('heading', { name: 'Point of sale' })).toBeVisible();
   });
 });
 
@@ -64,7 +66,7 @@ test.describe('TOTP challenge', () => {
     await expect(page.getByRole('alert')).toContainText('wrong or has already been used');
     await page.getByLabel(/^code/i).fill(TOTP_CODE);
     await page.getByRole('button', { name: 'Verify' }).click();
-    await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Approvals' })).toBeVisible();
     // The manager's role reaches the users list.
     await page.goto('/users');
     await expect(page.getByRole('heading', { name: 'Users', level: 1 })).toBeVisible();
@@ -92,7 +94,8 @@ test.describe('TOTP challenge', () => {
     await expectNoAxeViolations(page);
     await page.getByRole('checkbox', { name: 'I have kept these codes somewhere safe' }).check();
     await page.getByRole('button', { name: 'Continue to HaKorem Farms' }).click();
-    await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
+    // The Accountant's start is the first page of their menu (ADR 0064).
+    await expect(page.getByRole('heading', { level: 1, name: 'Approvals' })).toBeVisible();
     const sent = api.log.map((e) => `${e.method} ${e.path}`);
     expect(sent).toContain('POST /auth/totp/enrol');
     expect(sent).toContain('POST /auth/totp/confirm');
@@ -123,7 +126,8 @@ test.describe('forced password change', () => {
       identifier: USERS.temp.identifier,
       password: 'A-much-longer-passphrase-9',
     });
-    await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
+    // The new member of staff is a Cashier: in, at the till (ADR 0064).
+    await expect(page.getByRole('heading', { name: 'Point of sale' })).toBeVisible();
   });
 
   test('the change screen is not reachable without a pending change', async ({ page }) => {
@@ -154,7 +158,8 @@ test.describe('forgot and reset password', () => {
 });
 
 test('sign out ends the session', async ({ page }) => {
-  await signIn(page, USERS.cashier);
+  // The back office's sign out; the Cashier's own start is the till (ADR 0064).
+  await signIn(page, USERS.cashier, '/settings');
   await page.getByRole('button', { name: /^Your account: / }).click();
   await page.getByRole('button', { name: 'Sign out' }).click();
   await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();

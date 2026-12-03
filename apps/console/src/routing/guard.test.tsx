@@ -60,9 +60,9 @@ describe('route guard: permissions', () => {
     expect(screen.queryByText(/do not have access/i)).not.toBeInTheDocument();
   });
 
-  it('lets any signed-in user open a route that declares permission null (the dashboard)', async () => {
-    await renderApp('/', await signedIn('storekeeper'));
-    expect(await screen.findByRole('heading', { name: /dashboard/i })).toBeInTheDocument();
+  it('lets any signed-in user open a route that declares permission null (Settings)', async () => {
+    await renderApp('/settings', await signedIn('storekeeper'));
+    expect(await screen.findByRole('heading', { name: 'Display', level: 1 })).toBeInTheDocument();
   });
 
   it('denies the POS shell without rendering any of it, and offers a way out', async () => {
@@ -79,6 +79,8 @@ describe('route guard: permissions', () => {
     expect(nav).toHaveTextContent(/stock/i);
     expect(nav).not.toHaveTextContent(/users and roles/i);
     expect(nav).not.toHaveTextContent(/point of sale/i);
+    // The dashboard is the Owner's, so it is not offered either (ADR 0064).
+    expect(nav).not.toHaveTextContent(/dashboard/i);
   });
 
   it('denies by default: a route that declares no permission is refused', async () => {
@@ -120,8 +122,8 @@ describe('route guard: spy sanity', () => {
   it('does not call the server again for every render', async () => {
     const real = await signedIn('cashier');
     const spy = vi.spyOn(real, 'getCurrentSession');
-    await renderApp('/', real);
-    await screen.findByRole('heading', { name: /dashboard/i });
+    await renderApp('/settings', real);
+    await screen.findByRole('heading', { name: 'Display', level: 1 });
     expect(spy).toHaveBeenCalledTimes(1);
   });
 });

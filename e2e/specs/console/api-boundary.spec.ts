@@ -31,8 +31,8 @@ test.describe('the API the end-to-end suite runs against', () => {
     page,
     api,
   }) => {
-    await signIn(page, USERS.cashier);
-    await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
+    await signIn(page, USERS.cashier, '/settings');
+    await expect(page.getByRole('heading', { level: 1, name: 'Display' })).toBeVisible();
     const answer = await probe(page, '/iam/users');
     expect(answer.status).toBe(403);
     expect(answer.body).toHaveProperty('error.code');
@@ -47,7 +47,8 @@ test.describe('the API the end-to-end suite runs against', () => {
     await submitLogin(page, USERS.manager);
     await page.getByLabel(/^code/i).fill(TOTP_CODE);
     await page.getByRole('button', { name: 'Verify' }).click();
-    await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
+    // The Manager's start is the first page of their menu (ADR 0064).
+    await expect(page.getByRole('heading', { level: 1, name: 'Approvals' })).toBeVisible();
     const answer = await probe(page, '/iam/users');
     expect(answer.status).toBe(200);
     expect(Array.isArray(answer.body.data)).toBe(true);
@@ -58,8 +59,8 @@ test.describe('the API the end-to-end suite runs against', () => {
   });
 
   test('sign-in never reaches Prism: the fake answers all of it', async ({ page, api }) => {
-    await signIn(page, USERS.cashier);
-    await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
+    await signIn(page, USERS.cashier, '/settings');
+    await expect(page.getByRole('heading', { level: 1, name: 'Display' })).toBeVisible();
     expect(api.log.length).toBeGreaterThan(0);
     expect(api.log.every((entry) => entry.path.startsWith('/auth/'))).toBe(true);
     expect(api.log.every((entry) => entry.outcome === 'fake')).toBe(true);

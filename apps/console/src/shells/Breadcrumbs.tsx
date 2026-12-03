@@ -2,18 +2,24 @@ import { ChevronRight, House } from 'lucide-react';
 import { Fragment } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useMatches } from 'react-router';
+import { useAuth } from '../auth/AuthProvider';
 import { isRouteHandle } from '../routing/handle';
+import { DASHBOARD_PERMISSION } from '../routing/menu';
 
 /** Breadcrumbs from the matched routes' `handle.crumb`. The last one is the current page. */
 export function Breadcrumbs() {
   const { t } = useTranslation(['nav', 'shell']);
+  const auth = useAuth();
   const matches = useMatches();
   const trail = matches.flatMap((match) =>
     isRouteHandle(match.handle) ? [{ path: match.pathname, key: match.handle.crumb }] : [],
   );
-  // The dashboard is the root of every trail.
+  // The dashboard is the root of every trail for the person who may see it; for anyone else a "Dashboard"
+  // crumb would lead to another page (ADR 0064), so their trail starts at the page's own section.
   const crumbs =
-    trail[0]?.key === 'dashboard' ? trail : [{ path: '/', key: 'dashboard' as const }, ...trail];
+    trail[0]?.key === 'dashboard' || !auth.can(DASHBOARD_PERMISSION)
+      ? trail
+      : [{ path: '/', key: 'dashboard' as const }, ...trail];
   const unique = crumbs.filter(
     (crumb, index) => crumbs.findIndex((c) => c.key === crumb.key) === index,
   );

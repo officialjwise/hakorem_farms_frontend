@@ -59,8 +59,8 @@ for (const scheme of ['light', 'dark'] as const) {
         api,
       }) => {
         const errors = watchForErrors(page);
-        await signIn(page, USERS.cashier);
-        await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
+        await signIn(page, USERS.cashier, '/settings');
+        await expect(page.getByRole('heading', { level: 1, name: 'Display' })).toBeVisible();
         await page.goto(path);
         const alert = page.getByRole('alert');
         await expect(alert).toContainText('You do not have access to this page');
@@ -82,7 +82,7 @@ for (const scheme of ['light', 'dark'] as const) {
       page,
     }) => {
       const errors = watchForErrors(page);
-      await signIn(page, USERS.cashier);
+      await signIn(page, USERS.cashier, '/sessions');
       await page.goto('/sessions');
       await expect(page.getByRole('heading', { name: 'Sessions', level: 1 })).toBeVisible();
       await expect(page.getByText('You do not have access to this page')).toHaveCount(0);

@@ -118,10 +118,11 @@ describe('the dashboard against the Prism mock', () => {
     expect(within(alert).queryByRole('button', { name: 'Try again' })).toBeNull();
   });
 
-  it('a role without the dashboard meets the start page in words, without asking the server', async () => {
-    await renderApp('/', await signedIn('storekeeper'));
-    expect(await screen.findByRole('heading', { level: 1, name: 'Dashboard' })).toBeInTheDocument();
-    await waitFor(() => expect(alertWith('The dashboard is for the owner')).toBeDefined());
+  it('a role without the dashboard goes on to the first page of its own menu, never to a refusal (ADR 0064)', async () => {
+    const { router } = await renderApp('/', await signedIn('storekeeper'));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/fulfilments'));
+    expect(screen.queryByRole('heading', { level: 1, name: 'Dashboard' })).toBeNull();
+    expect(screen.queryByText('The dashboard is for the owner')).toBeNull();
   });
 });
 
