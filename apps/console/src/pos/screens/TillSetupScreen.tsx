@@ -1,4 +1,4 @@
-import { MonitorSmartphone } from 'lucide-react';
+import { Download, MonitorSmartphone } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
@@ -9,11 +9,15 @@ import { uniqueById, useIntentKey } from '../../lib/queries';
 import { useStateLabels } from '../../lib/states';
 import { ConfirmDialog } from '../../lib/ConfirmDialog';
 import { getTill, useTill } from '../offline/till';
+import { install, useInstall } from '../install';
 
 /**
  * Setting a till up (OFFLINE_SYNC section 3): a manager chooses which register this device is and enrols
  * it (`enrolDevice`). The credential the API shows once is kept on the device and never shown (ADR 0044).
  * Online only. Permission: `pos.device.enrol` (the route's).
+ *
+ * The same screen offers "Install this till" (the owner, 2026-12-03): the browser's own install prompt, so
+ * the till opens from an icon of its own, full screen, at the sale.
  */
 export function TillSetupScreen() {
   const { t } = useTranslation(['posScreens', 'pos']);
@@ -49,7 +53,37 @@ export function TillSetupScreen() {
       ) : (
         <Enrol />
       )}
+      <InstallTill />
     </div>
+  );
+}
+
+/** One button that opens the browser's install prompt; where the browser offers none, the words say how. */
+function InstallTill() {
+  const { t } = useTranslation('posScreens');
+  const offer = useInstall();
+  return (
+    <section
+      aria-labelledby="install-title"
+      className="grid gap-2 rounded-lg border border-border bg-surface p-4"
+    >
+      <h3 id="install-title" className="text-lg font-semibold">
+        {t('setup.install.title')}
+      </h3>
+      {offer === 'installed' ? (
+        <p role="status">{t('setup.install.installed')}</p>
+      ) : offer === 'available' ? (
+        <>
+          <p>{t('setup.install.body')}</p>
+          <Button size="lg" variant="secondary" onClick={() => void install()}>
+            <Download aria-hidden="true" />
+            {t('setup.install.button')}
+          </Button>
+        </>
+      ) : (
+        <p>{t('setup.install.unavailable')}</p>
+      )}
+    </section>
   );
 }
 

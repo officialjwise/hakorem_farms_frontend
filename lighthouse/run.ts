@@ -1,8 +1,8 @@
 /**
  * `pnpm lighthouse` (F13, docs/PERFORMANCE_BUDGET.md, ADR 0062): Lighthouse CI against the storefront's
  * production build on the 3G profile in `lighthouserc.json`, at 360 px, three runs per page, the median
- * asserted: the largest paint under 2.5 s, accessibility at 100, and `budget.json`'s sizes (a listing page
- * under 300 KB).
+ * asserted: the largest paint under 2.5 s, accessibility at 100, and `budget.json`'s sizes (a page under
+ * 300 KB; script under 120 KB on a listing and 160 KB on a product page).
  *
  * It starts what the e2e run starts for the shop (Prism on 4010, the shop's API on 4011, `next start` on
  * 3100), reusing any already running, then stops what it started. Build the shop first, against the shop's
@@ -27,31 +27,55 @@ const base = baseArg === -1 ? null : (process.argv[baseArg + 1] ?? null);
 const started: ChildProcess[] = [];
 
 interface Budget {
+  /** A path pattern in Lighthouse's budget format: `/*` every page, `/p/*` the product pages. */
+  path: string;
   timings: { metric: string; budget: number }[];
   resourceSizes: { resourceType: string; budget: number }[];
+}
+
+/** A budget's path as a pattern over the whole URL: `*` is anything, the rest is literal. */
+function urlPattern(path: string): string {
+  const literal = path
+    .split('*')
+    .map((part) => part.replace(/[.+?^${}()|[\]\\/]/g, '\\$&'))
+    .join('.*');
+  return `[a-z]+://[^/]+${literal}$`;
 }
 
 /**
  * The config Lighthouse CI runs: `lighthouserc.json` with `budget.json`'s numbers as assertions. Lighthouse
  * CI refuses a budgets file beside assertions, and `budget.json` stays the one place the numbers live (the
  * drift test in packages/ui reads it). Sizes are in KB of transfer, as Lighthouse's budgets count them.
+ *
+ * Each budget in the file becomes one entry of an assertion matrix, and a page takes the last budget whose
+ * path matches it, as Lighthouse's own budgets do: a product page (`/p/*`) its own, every other page the
+ * listing's (`/*`).
  */
 function config(): string {
   const rc = JSON.parse(readFileSync(`${ROOT}lighthouse/lighthouserc.json`, 'utf8')) as {
-    ci: { assert: { assertions: Record<string, unknown> } };
+    ci: { assert: { assertions?: Record<string, unknown>; assertMatrix?: unknown[] } };
   };
-  const [budget] = JSON.parse(readFileSync(`${ROOT}lighthouse/budget.json`, 'utf8')) as Budget[];
-  for (const timing of budget?.timings ?? []) {
-    rc.ci.assert.assertions[timing.metric] = ['error', { maxNumericValue: timing.budget }];
-  }
-  for (const size of budget?.resourceSizes ?? []) {
-    // The brief's numbers fail the run: the largest paint and the page's total. The sub-budgets by kind
-    // are F0's provisional guesses (A-F0-06, PERFORMANCE_BUDGET), so they warn until the owner sets them.
-    rc.ci.assert.assertions[`resource-summary:${size.resourceType}:size`] = [
-      size.resourceType === 'total' ? 'error' : 'warn',
-      { maxNumericValue: size.budget * 1024 },
-    ];
-  }
+  const budgets = JSON.parse(readFileSync(`${ROOT}lighthouse/budget.json`, 'utf8')) as Budget[];
+  const common = rc.ci.assert.assertions ?? {};
+  const matrix = budgets.map((budget, index) => {
+    const later = budgets.slice(index + 1).map((b) => urlPattern(b.path));
+    const assertions: Record<string, unknown> = { ...common };
+    for (const timing of budget.timings) {
+      assertions[timing.metric] = ['error', { maxNumericValue: timing.budget }];
+    }
+    for (const size of budget.resourceSizes) {
+      // The brief's numbers fail the run: the largest paint and the page's total. So does the script, set
+      // by the owner (2026-12-03): 120 KB on the listings, 160 KB on a product page. The font and
+      // stylesheet sizes are still F0's provisional guesses (A-F0-06), so they warn.
+      assertions[`resource-summary:${size.resourceType}:size`] = [
+        size.resourceType === 'total' || size.resourceType === 'script' ? 'error' : 'warn',
+        { maxNumericValue: size.budget * 1024 },
+      ];
+    }
+    const unless = later.length === 0 ? '' : `(?!${later.join('|')})`;
+    return { matchingUrlPattern: `^${unless}${urlPattern(budget.path)}`, assertions };
+  });
+  rc.ci.assert = { assertMatrix: matrix };
   mkdirSync(`${ROOT}.lighthouseci`, { recursive: true });
   const path = `${ROOT}.lighthouseci/lighthouserc.json`;
   writeFileSync(path, JSON.stringify(rc, null, 2));

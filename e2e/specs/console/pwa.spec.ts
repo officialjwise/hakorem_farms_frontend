@@ -28,6 +28,27 @@ test.describe('installable PWA', () => {
     }
   });
 
+  test('the till links its own manifest, so an installed till is an app of its own that opens at the sale', async ({
+    page,
+    request,
+  }) => {
+    await page.goto('/pos');
+    const href = await page.locator('link[rel="manifest"]').getAttribute('href');
+    expect(href).toBe('/pos.webmanifest');
+    const manifest = await (await request.get('/pos.webmanifest')).json();
+    expect(manifest).toMatchObject({
+      display: 'standalone',
+      id: '/pos',
+      start_url: '/pos',
+      scope: '/',
+      name: 'HaKorem Farms till',
+    });
+    for (const icon of manifest.icons as { src: string }[]) {
+      const response = await request.get(icon.src);
+      expect(response.ok(), icon.src).toBe(true);
+    }
+  });
+
   test('registers a service worker in the production build', async ({ page }) => {
     await page.goto('/login');
     const scope = await page.evaluate(async () => (await navigator.serviceWorker.ready).scope);

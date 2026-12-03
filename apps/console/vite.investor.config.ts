@@ -7,7 +7,14 @@ import type { Connect, Plugin } from 'vite';
 import { INVESTOR_DOCUMENT } from './src/investor/entry.ts';
 import { assertPortalCallsItsOwnHost } from './src/investor/ownAddress.ts';
 import { assertSwitchesAllowed } from './src/requested/switch.ts';
-import { buildDefines, INVESTOR_COOKIE, MOCK_PATH, mockProxy } from './vite.shared.ts';
+import {
+  API_PATH,
+  buildDefines,
+  INVESTOR_COOKIE,
+  localApiProxy,
+  MOCK_PATH,
+  mockProxy,
+} from './vite.shared.ts';
 
 /**
  * The investor portal's own build (ADR 0058, the owner on 2026-11-23): `pnpm build:investor` writes
@@ -22,13 +29,14 @@ const document = fileURLToPath(new URL(`./${INVESTOR_DOCUMENT}`, import.meta.url
 
 const routeToPortal: Connect.NextHandleFunction = (request, _response, next) => {
   const url = new URL(request.url ?? '/', 'http://investor.local');
-  // A file (an asset, a module in dev, Vite's own client) is served as itself, and `/mock` goes on to
-  // Prism; every other address is a page of the portal.
+  // A file (an asset, a module in dev, Vite's own client) is served as itself, `/mock` goes on to Prism
+  // and `/api` to the API on this computer; every other address is a page of the portal.
   const passes =
     /\.[^/]+$/.test(url.pathname) ||
     url.pathname.startsWith('/@') ||
-    url.pathname === MOCK_PATH ||
-    url.pathname.startsWith(`${MOCK_PATH}/`);
+    [MOCK_PATH, API_PATH].some(
+      (path) => url.pathname === path || url.pathname.startsWith(`${path}/`),
+    );
   if (!passes) {
     request.url = `/${INVESTOR_DOCUMENT}${url.search}`;
   }
@@ -49,7 +57,7 @@ const portalFiles: Plugin = {
   },
 };
 
-const proxy = mockProxy(INVESTOR_COOKIE);
+const proxy = { ...mockProxy(INVESTOR_COOKIE), ...localApiProxy() };
 
 export default defineConfig(({ mode, command }) => {
   const env = loadEnv(mode, process.cwd(), '');

@@ -43,6 +43,10 @@ pnpm dev:console       # Vite on port 5173
 pnpm dev:investor      # the investor portal's own Vite, on port 5174
 pnpm test:e2e          # builds the console, the investor portal and the shop (console and portal on HK_API_BASE_URL=/mock), then Playwright with axe
 pnpm test:e2e:quarantine  # only the quarantined specs (tag @quarantine, each with its issue)
+pnpm build:local       # the three apps for the API running locally on localhost:3000 (docs/LOCAL_TESTING.md, ADR 0063)
+pnpm serve:local       # serves them: console localhost:4173, portal 127.0.0.1:4174, shop localhost:3100
+pnpm test:e2e:local    # build:local, then e2e/local/ against the local real API; logins in e2e/.env.local
+pnpm test:e2e:local:rehearsal  # the same specs against the mock builds and the fake API (no backend needed)
 pnpm screenshots       # F13 only: builds both apps, then writes docs/screenshots/<phase>/<screen>-<width>.png
 pnpm budget:console    # after build:console: fails if the till's or back office's initial load is over budget
 pnpm icons:check       # fails if the console icons or manifest are stale

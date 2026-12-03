@@ -71,7 +71,8 @@ Things the frontend needs that `contract/openapi.yaml` does not yet offer, or mu
 | CR-065 | 2026-11-25 | Answered (2.53.0), built  |
 | CR-066 | 2026-11-25 | Answered (2.54.0)         |
 | CR-067 | 2026-12-01 | Answered (2.59.0), built  |
-| CR-068 | 2026-12-02 | Open                      |
+| CR-068 | 2026-12-02 | Answered (2.64.0), built  |
+| CR-069 | 2026-12-03 | Open                      |
 
 ## CR-001. Stock valuation is at cost, and cost and price are never the same field
 
@@ -1234,3 +1235,34 @@ The server returns the rest to stock (or keeps it on the van for a reattempt, as
 **Request:** an operation, under `rpt.schedule.manage`, listing the staff who may be sent a given report at a given branch (id and display name only), for example `GET /report-schedules/recipients?reportCode=…&branchId=…`.
 
 **Until this lands:** someone without `iam.user.read` may schedule a report for themself only, which the form says in words; the Owner, who reads staff accounts, picks from the active staff and the API judges each.
+
+**Answered in 2.64.0** (`listReportScheduleRecipients`), and built in F13 part two (local testing): the form lists the people the API offers for the chosen report and branch, for everyone who may schedule it.
+
+## CR-069. The oldest console the API still serves (additive)
+
+- **Raised by:** frontend F13, the console's update flow (ADR 0061, accepted by the owner on 2026-12-03 with this addition). High priority: the owner asked for it before deployment.
+- **The owner's rule:** when the API's minimum supported version is newer than the console running in a browser, the console reloads into the new version at the next safe moment, never during a sale or with an unsynced queue. The frontend builds it against the contract once the field is there.
+- **Contract read first (2.64.0):**
+  - `getHealth` (`GET /health`, no security) answers `Health.version`, the API's own build (`"1.0.0+9f3c2a1"`). Nothing says which clients that API still serves.
+  - The console knows one ordered version of itself without a new build setting: the contract version its client was generated from (`CONTRACT_VERSION` in `@hakorem/api-client`, `2.64.0` today). That is the version that says whether it can talk to an API.
+
+**Request:** one required field on `Health`:
+
+```yaml
+minimumClientContract:
+  type: string
+  pattern: '^\d+\.\d+\.\d+$'
+  description: >-
+    The oldest contract version a browser client (the console, the till, the investor portal, the shop's
+    browser code) may have been generated from and still work with this API. The backend raises it when it
+    releases a change an older client cannot work with: a major version, or a behaviour it retires.
+  example: '2.60.0'
+```
+
+- Compared as semantic versions, never as strings.
+- On every environment, the mock included (Prism answers the example). Development may answer the current contract's own version.
+- No permission, as `getHealth` has none, so a till can read it before anyone signs in.
+
+**How the console will use it:** it reads `getHealth` when a document starts, every hour (with the worker's update check) and when the network comes back. When `minimumClientContract` is newer than its `CONTRACT_VERSION`, it takes the waiting worker and reloads at the next safe moment: on the till when no sale has a line and the offline queue has nothing waiting to send; in the back office at the next move between screens, and never with the driver's run unsent. If the newest build it can fetch is still older, it says so in words and does not reload again.
+
+**Until this lands:** nothing is built for it. The update notice ("A new version of the console is ready") already waits for the person.

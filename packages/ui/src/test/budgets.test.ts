@@ -108,6 +108,7 @@ describe('storefront Lighthouse budget (docs/PERFORMANCE_BUDGET.md)', () => {
   const budget = JSON.parse(
     readFileSync(resolve(repo, 'lighthouse/budget.json'), 'utf8'),
   ) as Array<{
+    path: string;
     timings: Array<{ metric: string; budget: number }>;
     resourceSizes: Array<{ resourceType: string; budget: number }>;
   }>;
@@ -122,10 +123,23 @@ describe('storefront Lighthouse budget (docs/PERFORMANCE_BUDGET.md)', () => {
     expect(first?.resourceSizes.find((r) => r.resourceType === 'total')?.budget).toBe(300);
   });
 
-  it('keeps the sub-budgets inside the total', () => {
-    const parts = (first?.resourceSizes ?? []).filter((r) => r.resourceType !== 'total');
-    const sum = parts.reduce((n, r) => n + r.budget, 0);
-    expect(sum).toBeLessThan(300);
+  it('keeps the sub-budgets inside the total, on every page', () => {
+    for (const page of budget) {
+      expect(page.resourceSizes.find((r) => r.resourceType === 'total')?.budget).toBe(300);
+      const parts = page.resourceSizes.filter((r) => r.resourceType !== 'total');
+      const sum = parts.reduce((n, r) => n + r.budget, 0);
+      expect(sum).toBeLessThan(300);
+    }
+  });
+
+  it("holds the owner's script limits: 120 KB on a listing, 160 KB on a product page", () => {
+    const script = (path: string) =>
+      budget
+        .find((page) => page.path === path)
+        ?.resourceSizes.find((r) => r.resourceType === 'script')?.budget;
+    expect(first?.path).toBe('/*');
+    expect(script('/*')).toBe(120);
+    expect(script('/p/*')).toBe(160);
   });
 
   it('is run on a 360 px viewport and fails CI on any accessibility finding', () => {
