@@ -60,8 +60,12 @@
 
 **Proved here, and not.** This container has no backend, so **the local suite has not run against the real API.** What was proved:
 
-- **A rehearsal** (`pnpm test:e2e:local:rehearsal`): the same specs against the mock builds and the e2e fake API, as the fake's people. RESULT_REHEARSAL
-- **The forwarding**, against a stand-in API on port 3000: RESULT_FORWARDING
+- **A rehearsal** (`pnpm test:e2e:local:rehearsal`): the same specs against the mock builds and the e2e fake API, as the fake's people. **11 of 11 pass** (4.7 minutes, one browser): the eight staff roles each opened every page of their menu, the till was set up, a shift opened and a cash sale sent, the investor opened every portal page, and a visitor reached checkout. The first two rehearsals found two faults in the specs, not the screens: every role but the Owner lands on the dashboard's refusal (now the one refusal allowed), and a weighed pack goes onto a sale waiting for its weight, which blocks payment (the test now takes it off and tries the next item).
+- **The forwarding**, after `pnpm build:local` and `pnpm serve:local`, against a stand-in API on port 3000 that answers `/v1/health` with a `Secure` `__Host-` cookie and logs what reaches it:
+  - all three apps' pages load, and `/api/v1/health` called from each page reaches the API as `/v1/health`;
+  - the console and the portal keep the browser's `Host` (`localhost:4173`, `127.0.0.1:4174`); the shop's rewrite sends the API's own (`localhost:3000`), which changes nothing for a host-only cookie;
+  - on a write, each sends its own `Origin` (`http://localhost:4173`, `http://127.0.0.1:4174`, `http://localhost:3100`), the three the API must allow;
+  - Chromium keeps the cookie on each app's host and sends it back on the next call; in one browser profile, the portal's cookie does not reach the console.
 - The guide's checklist is for the owner's hands.
 
 **`docs/LOCAL_TESTING.md`** covers: what the Mac needs (Chrome, Node 22, pnpm through corepack, Chromium for the automated run), the three origins the API must allow, the build and serve commands with the settings behind them, one Chrome profile per person played, testing offline with Chrome's own switch (turning off Wi-Fi does not cut a till off from an API on the same Mac), a checklist of each role's main tasks, and the automated run with how to get each authenticator's key into `e2e/.env.local`.
@@ -87,7 +91,12 @@ The contract answered CR-068, so the schedule form now asks the API who may rece
 
 ## Proved by
 
-RESULT_PROVED
+- `budgets.test.ts`: the two script budgets and the total on every page kind (+2 tests, one replaced).
+- `pos/install.test.ts`: the offer kept, installed, declined, standalone, `appinstalled`, no offer (6 tests).
+- `install-till.spec.ts`: the button with a browser offer, and the words without one (2 tests); `pwa.spec.ts`: the till's own manifest (+1); `service-worker.spec.ts`: the worker caches it.
+- `report-schedules.spec.ts`: recipients from `listReportScheduleRecipients` for the chosen report, and the Accountant scheduling for a colleague with no `listUsers` call (+1, the others changed).
+- `mock.integration.test.ts`: the mock covers 670 operations (2.64.0).
+- The local suite: 11 specs in `e2e/local/`, rehearsed 11 of 11 against the mock; not yet run against the real API.
 
 ## Gates, each run on its own
 
@@ -104,4 +113,10 @@ Each item has my recommendation.
 
 ## Opening message for the next session
 
-RESULT_OPENING
+> F13 part two. Read CLAUDE.md, SHARED_BRIEF, your section of BUILD_PROMPT, the F13b report and LOCAL_TESTING. Run `pnpm sync-contract:github`.
+>
+> 1. **The owner's local run first.** If the owner sends the output of `pnpm test:e2e:local` or notes from the LOCAL_TESTING checklist, fix what they found before anything else, each fix with a test in the mock suite as well.
+> 2. **CR-069**, if the contract has `Health.minimumClientContract`: build the reload ADR 0061 describes. Read `getHealth` at start, hourly and on reconnect; when the minimum is newer than `CONTRACT_VERSION`, take the waiting worker and reload at a safe moment (the till: no line on the sale and nothing waiting to send; the back office: the next move between screens, never with a driver's run unsent); if the newest build is still too old, say so in words and stop reloading. A spec for each: during a sale, with a queue, and the too-old case.
+> 3. **Staging, only once the owner says the deployment is back on:** `test:e2e:staging` (the local specs pointed at staging by a second config), `lighthouse` against staging, and the deployment checklist. Not before.
+>
+> No screenshots unless the owner asks for a new set. Merge on green.
