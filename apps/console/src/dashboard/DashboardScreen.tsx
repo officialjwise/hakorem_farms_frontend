@@ -42,6 +42,7 @@ import { useBranchScope } from '../branch/branchScope';
 import { useApiQuery } from '../data/api';
 import { When } from '../iam/presentation';
 import { lookup } from '../lib/lookup';
+import { DASHBOARD_PERMISSION } from '../routing/menu';
 import { useStateLabels } from '../lib/states';
 import { useUnits } from '../stock/units';
 import { isAvailable, unavailable, type FigureKey, type OwnerDashboard } from './figures';
@@ -100,7 +101,7 @@ export function DashboardScreen() {
   const { t } = useTranslation(['dashboard', 'common']);
   const auth = useAuth();
   const scope = useBranchScope();
-  const allowed = auth.can('rpt.dashboard.owner');
+  const allowed = auth.can(DASHBOARD_PERMISSION);
   // Money and stock an owner acts on: `live`, the default.
   const dashboard = useApiQuery('getOwnerDashboard', { query: scope.query }, { enabled: allowed });
   const labels = useStateLabels({

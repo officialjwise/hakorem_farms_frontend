@@ -6,6 +6,7 @@ import { appRoutes } from './appRoutes';
 import { lazyScreen } from './LazyScreen';
 import { authRoutes } from './authRoutes';
 import { OtherDocument } from './OtherDocument';
+import { StartPage } from './StartPage';
 
 /*
  * The back office document's routes (ADR 0030). The POS is the other document, `pos.html`, with its own
@@ -30,11 +31,9 @@ export const protectedRoutes: RouteObject[] = [
     element: <BackOfficeShell />,
     children: [
       {
-        // The start page for everyone; its content needs rpt.dashboard.owner and says so in words.
+        // Everyone's start: the Owner's dashboard, or the first page of the person's own menu (ADR 0064).
         index: true,
-        element: lazyScreen(() =>
-          import('../dashboard/DashboardScreen').then((m) => m.DashboardScreen),
-        ),
+        element: <StartPage />,
         handle: back(null, 'dashboard'),
       },
       // F5, loaded on demand (ADR 0032).

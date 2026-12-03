@@ -1,6 +1,7 @@
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { documentNavigation } from '../../app/OtherDocument';
 import { INVESTOR, newClient, renderApp, USERS } from '../../test/harness';
 import { investorRoutes } from '../../investor/routes';
 import {
@@ -10,6 +11,9 @@ import {
   FAKE_TOTP_SECRET,
 } from '../../test/fakeAuthServer';
 import { ApiError, NetworkError, type AuthClient } from '../types';
+
+const originalNavigation = { ...documentNavigation };
+afterEach(() => Object.assign(documentNavigation, originalNavigation));
 
 const PORTAL = { realm: 'INVESTOR' } as const;
 /** The investor whose first sign-in sets up the authenticator (fakeAuthServer.ts, FAKE_INVESTORS). */
@@ -100,11 +104,11 @@ describe('login screen', () => {
 
   it('ignores a next that points outside the app', async () => {
     const { router } = await renderApp('/login?next=https%3A%2F%2Fevil.example', newClient());
-    await fill(/email or phone number/i, USERS.cashier.identifier);
-    await fill(/^password/i, USERS.cashier.password);
+    await fill(/email or phone number/i, USERS.storekeeper.identifier);
+    await fill(/^password/i, USERS.storekeeper.password);
     await userEvent.click(screen.getByRole('button', { name: 'Sign in' }));
-    await screen.findByRole('heading', { name: 'Dashboard' });
-    expect(router.state.location.pathname).toBe('/');
+    // To the start page, which takes the Storekeeper on to their first page (ADR 0064).
+    await waitFor(() => expect(router.state.location.pathname).toBe('/fulfilments'));
   });
 
   it('goes to the code step for a TOTP user, and to the password step for a temporary password', async () => {
@@ -219,8 +223,8 @@ describe('TOTP screen', () => {
     const { router } = await toCodeStep();
     await fill(/^code/i, FAKE_TOTP_CODE);
     await userEvent.click(screen.getByRole('button', { name: 'Verify' }));
-    await screen.findByRole('heading', { name: 'Dashboard' });
-    expect(router.state.location.pathname).toBe('/');
+    // The Manager's start is the first page of their menu (ADR 0064).
+    await waitFor(() => expect(router.state.location.pathname).toBe('/approvals'));
   });
 
   it('start again: drops the challenge and goes back to sign-in', async () => {
@@ -273,6 +277,9 @@ describe('forced password change screen', () => {
   });
 
   it('success: back to sign-in with a notice, then the new password works', async () => {
+    // The new member of staff is a Cashier, whose start is the till's own document (ADR 0064).
+    const replace = vi.fn();
+    Object.assign(documentNavigation, { loadedAt: '/login', replace });
     const { router } = await toChangeStep();
     await fill(/current password/i, USERS.temp.password);
     await fill(/^new password/i, 'A-much-longer-passphrase-9');
@@ -283,7 +290,7 @@ describe('forced password change screen', () => {
     await fill(/email or phone number/i, USERS.temp.identifier);
     await fill(/^password/i, 'A-much-longer-passphrase-9');
     await userEvent.click(screen.getByRole('button', { name: 'Sign in' }));
-    await screen.findByRole('heading', { name: 'Dashboard' });
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/pos'));
   });
 
   it('without a pending change it goes back to sign-in', async () => {
