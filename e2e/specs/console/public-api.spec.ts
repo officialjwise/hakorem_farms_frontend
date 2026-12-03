@@ -189,8 +189,8 @@ test.describe('the public API', () => {
   });
 
   test('a cashier gets the permission-denied state, not a broken page', async ({ page }) => {
-    await signIn(page, USERS.cashier);
-    await page.getByRole('heading', { name: 'Dashboard' }).waitFor();
+    await signIn(page, USERS.cashier, '/settings');
+    await page.getByRole('heading', { level: 1, name: 'Display' }).waitFor();
     await page.goto('/integrations');
     const alert = page.getByRole('alert');
     await expect(alert).toContainText('You do not have access to this page');

@@ -60,10 +60,10 @@ test('the worker caches every file the build made, and never answers the API', a
   });
   expect(cached).toEqual({ caches: 1, files: listed.length });
 
-  // With the worker in charge, sign-in and the dashboard still go to the API (the test's fake sees them).
+  // With the worker in charge, sign-in still goes to the API (the test's fake sees it).
   const before = api.log.length;
-  await signIn(page, USERS.cashier);
-  await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
+  await signIn(page, USERS.cashier, '/settings');
+  await expect(page.getByRole('heading', { level: 1, name: 'Display' })).toBeVisible();
   expect(api.log.length).toBeGreaterThan(before);
 });
 

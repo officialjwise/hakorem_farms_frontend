@@ -54,8 +54,9 @@ test.describe('two documents: the back office and the till', () => {
   test('the back office’s POS button opens the till, “Back office” returns, and Back works', async ({
     page,
   }) => {
-    await signIn(page, USERS.cashier, '/');
-    await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
+    // The Cashier's start is the till itself (ADR 0064), so this starts on a back office page.
+    await signIn(page, USERS.cashier, '/orders');
+    await expect(page.getByRole('heading', { level: 1, name: 'Orders' })).toBeVisible();
     await expect(page).toHaveTitle('HaKorem Farms console');
 
     await page.getByRole('link', { name: 'Open the point of sale' }).click();
@@ -65,9 +66,10 @@ test.describe('two documents: the back office and the till', () => {
     // No barcode field at the till (owner, 2026-11-17, ADR 0048).
     await expect(page.getByLabel(/^barcode/i)).toHaveCount(0);
 
+    // To the first back office page of the Cashier's menu, never "/", which is the till for them.
     await page.getByRole('link', { name: 'Back office' }).click();
-    await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
-    await expect(page).toHaveURL('/');
+    await expect(page.getByRole('heading', { level: 1, name: 'Orders' })).toBeVisible();
+    await expect(page).toHaveURL('/orders');
     await expect(page).toHaveTitle('HaKorem Farms console');
 
     await page.goBack();

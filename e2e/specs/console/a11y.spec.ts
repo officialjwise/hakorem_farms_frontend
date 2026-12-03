@@ -50,12 +50,13 @@ for (const scheme of ['light', 'dark'] as const) {
     });
 
     // One test per route, so each has its own time budget (seven in one test ran out of time under load).
-    for (const path of ['/', '/stock', '/products', '/orders', '/users', '/audit', '/nowhere']) {
+    for (const path of ['/stock', '/products', '/orders', '/users', '/audit', '/nowhere']) {
       test(`back office route ${path}, as the cashier (including denied and not found)`, async ({
         page,
       }) => {
-        await signIn(page, USERS.cashier);
-        await page.getByRole('heading', { name: 'Dashboard' }).waitFor();
+        // The cashier's start is the till (ADR 0064): sign in to a back office page instead.
+        await signIn(page, USERS.cashier, '/settings');
+        await page.getByRole('heading', { level: 1, name: 'Display' }).waitFor();
         await page.goto(path);
         await page.getByRole('main').or(page.getByRole('alert')).first().waitFor();
         await expectNoAxeViolations(page);
@@ -64,8 +65,8 @@ for (const scheme of ['light', 'dark'] as const) {
     }
 
     test('back office: the open menu', async ({ page }) => {
-      await signIn(page, USERS.cashier);
-      await page.getByRole('heading', { name: 'Dashboard' }).waitFor();
+      await signIn(page, USERS.cashier, '/settings');
+      await page.getByRole('heading', { level: 1, name: 'Display' }).waitFor();
       await page.getByRole('button', { name: 'Menu' }).click();
       await page.getByRole('dialog').waitFor();
       await expectNoAxeViolations(page);
