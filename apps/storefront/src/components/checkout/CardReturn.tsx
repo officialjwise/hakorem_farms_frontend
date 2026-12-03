@@ -113,30 +113,29 @@ function Payment({ order, words }: { order: CardOrder; words: Words }) {
           <p>{fill(w('cancelled.body'), { orderNo })}</p>
         </Alert>
       ) : (
-        <Alert
-          severity="info"
-          title={w('waiting.title')}
-          actions={
-            <Button
-              variant="secondary"
-              onClick={() => void tracking.refetch()}
-              loading={tracking.isFetching}
-              loadingLabel={w('checking')}
-            >
-              {w('check')}
-            </Button>
-          }
-        >
-          <p>{fill(w('waiting.body'), { orderNo })}</p>
-          {tracking.error === null ? null : (
-            <p role="alert" className="font-medium text-critical-fg">
-              {refusal(words, tracking.error)}{' '}
-              {tracking.error.correlationId === '' ? null : (
-                <RequestReference value={tracking.error.correlationId} words={words} />
-              )}
-            </p>
-          )}
-        </Alert>
+        // The button sits under the notice, not in its action slot: a button label does not wrap, and at
+        // 360 px with wider text the slot's padding and icon column push the page sideways.
+        <div className="grid justify-items-start gap-3">
+          <Alert severity="info" title={w('waiting.title')}>
+            <p>{fill(w('waiting.body'), { orderNo })}</p>
+            {tracking.error === null ? null : (
+              <p role="alert" className="font-medium text-critical-fg">
+                {refusal(words, tracking.error)}{' '}
+                {tracking.error.correlationId === '' ? null : (
+                  <RequestReference value={tracking.error.correlationId} words={words} />
+                )}
+              </p>
+            )}
+          </Alert>
+          <Button
+            variant="secondary"
+            onClick={() => void tracking.refetch()}
+            loading={tracking.isFetching}
+            loadingLabel={w('checking')}
+          >
+            {w('check')}
+          </Button>
+        </div>
       )}
       <OrderTrackingView tracking={tracking.data} words={words} headingLevel={2} />
       <BackToShop words={words} />

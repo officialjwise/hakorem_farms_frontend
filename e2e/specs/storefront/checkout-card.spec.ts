@@ -376,7 +376,7 @@ test.describe('back from the card page', () => {
     await expectRoomForWiderText(page);
 
     cleared = true;
-    await waiting.getByRole('button', { name: 'Check my payment again' }).click();
+    await page.getByRole('button', { name: 'Check my payment again' }).click();
     const paid = page.getByRole('status').filter({ hasText: 'Card payment received' });
     await expect(paid).toBeVisible({ timeout: 60_000 });
     await expect(paid).toContainText(`Your order ${ORDER_NO} is paid and confirmed.`);
