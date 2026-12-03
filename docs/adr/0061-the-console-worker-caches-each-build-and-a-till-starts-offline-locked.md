@@ -1,6 +1,6 @@
 # 0061. The console's worker caches each build whole, never the API, and a till reloaded with no network starts locked
 
-- Status: proposed, built (F13). The owner's brief of 2026-12-02 asked for the service worker per route class; the till's offline start below is a new rule and waits for the owner's word before deployment.
+- Status: accepted (the owner, 2026-12-03, on the F13 part one report), with two additions below: the update notice when a new version is cached (built), and a reload at the next safe moment when the API no longer serves the running version (waits for CR-069).
 - Date: 2026-12-02
 - Session: F13
 - Supersedes: ADR 0013's worker ("caches nothing yet"). Revisits: ADR 0026's note on the worker. Ends: ADR 0047's "a till reloaded with no network still does not start".
@@ -48,6 +48,16 @@ Option 2 and option b.
 - Only the till document passes a device session (`pos/main.tsx`). The back office still needs the server to start, and now says so on its own page rather than the browser's.
 
 **Tests.** `serviceWorkers: 'block'` is the e2e default, so no other spec runs with a worker; `pwa.spec.ts` and `service-worker.spec.ts` allow it. The second proves the list and the cache, that sign-in with the worker in charge still reaches the test's fake API, both documents offline, the till's locked offline start through a sale sent once on reconnect, and that a till whose cashier signed out does not start. `till.pin.test.ts`, `AuthProvider.test.tsx` and `update.test.ts` cover the rules.
+
+## The owner's additions (2026-12-03)
+
+1. **"Update ready" when a new version is cached.** Built in F13 part one, and kept: once the new worker has cached the whole build and waits, both shells say "A new version of the console is ready" with "Reload to update". The till holds the button back while a sale has a line.
+2. **A reload the person does not ask for, only when the API requires it.** When the API's oldest supported client is newer than the running console, the console reloads into the new version at the next safe moment, never during a sale and never with an unsynced queue. The rule, to build once the contract carries the field (CR-069, `Health.minimumClientContract`):
+   - The running version is the contract version the console's client was generated from (`CONTRACT_VERSION`), compared as a semantic version. No new build setting.
+   - The console reads `getHealth` when a document starts, every hour with the worker's check, and when the network comes back.
+   - **A safe moment:** on the till, no sale with a line and nothing in the offline queue waiting to send; in the back office, the next move between screens, and never with the driver's run unsent. The queue is in IndexedDB and would survive a reload, but a new version must not be the one to meet an old version's records.
+   - It takes the waiting worker first (`SKIP_WAITING`), so the reload lands on the new build. If the newest build it can fetch is still older than the minimum, it says so in words on the page and does not reload again for that minimum: no reload loop.
+   - Until then, nothing reloads by itself, as before.
 
 ## Consequences
 
