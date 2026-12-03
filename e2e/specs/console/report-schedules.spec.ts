@@ -58,10 +58,19 @@ test.describe('scheduled reports (2.56.0)', () => {
     await page.getByRole('button', { name: 'Schedule it' }).click();
     await expect(page.getByText('Choose a report.')).toBeVisible();
 
+    // Before a report is chosen, no one is asked about but the maker.
+    await expect(page.getByText('Choose a report first: the people offered')).toBeVisible();
+
     // A bulk export (the customer list) cannot be scheduled, so it is not offered.
     await page.getByRole('combobox', { name: /^Report/ }).click();
     await expect(page.getByRole('option', { name: /customer list/i })).toHaveCount(0);
+    const asked = page.waitForRequest(
+      (r) => new URL(r.url()).pathname === '/mock/report-schedules/recipients',
+    );
     await page.getByRole('option', { name: 'Sales by day, channel and payment method' }).click();
+    // Who may receive it is the API's answer for this report (CR-068, 2.64.0).
+    expect(new URL((await asked).url()).searchParams.get('reportCode')).toBe('SALES_SUMMARY');
+    await expect(page.getByRole('checkbox', { name: 'Efua Sarpong' })).not.toBeChecked();
     await page.getByRole('radio', { name: 'Once a week' }).check();
     await choose(page, /^Which day/, 'Saturday');
     await choose(page, /^Hour/, '18');
@@ -138,6 +147,19 @@ test.describe('scheduled reports (2.56.0)', () => {
     await expect(refusal).toContainText('That time cannot be scheduled.');
     await expect(refusal).toContainText('may not run or export this report');
     await expect(page.getByRole('heading', { level: 1, name: 'Schedule a report' })).toBeVisible();
+    await expectNoAxeViolations(page);
+    await expectNoHorizontalScroll(page);
+  });
+
+  test('the Accountant, who cannot read staff accounts, is offered who may receive the report', async ({
+    page,
+    api,
+  }) => {
+    await signInWithTotp(page, USERS.accountantEnrolled, '/reports/schedules/new');
+    await choose(page, /^Report/, 'Sales by day, channel and payment method');
+    await expect(page.getByRole('checkbox', { name: 'Kwame Asante' })).toBeVisible();
+    await page.getByRole('checkbox', { name: 'Kwame Asante' }).check();
+    expect(api.log.filter((entry) => entry.operationId === 'listUsers')).toHaveLength(0);
     await expectNoAxeViolations(page);
     await expectNoHorizontalScroll(page);
   });

@@ -267,47 +267,59 @@ export function ReportSchedulesScreen() {
   );
 }
 
-/** The people a schedule may be sent to: the staff, for someone who reads accounts; else only themself. */
-function usePeople(chosen: readonly { id: string; displayName: string }[]) {
+/**
+ * The people a schedule may be sent to (`listReportScheduleRecipients`, CR-068, 2.64.0): the active staff
+ * the API judges may run and export this report at this branch, as `createReportSchedule` judges each
+ * recipient. Asked for everyone who may schedule, so the Accountant, who cannot read staff accounts, chooses
+ * too. Before a report is chosen there is no one to ask about but the maker. Who is already on a schedule
+ * stays offered, so they can be taken off.
+ */
+function usePeople(
+  reportCode: string,
+  branchId: string | null,
+  chosen: readonly { id: string; displayName: string }[],
+) {
   const auth = useAuth();
-  const canList = auth.can('iam.user.read');
-  const users = useApiAllPages(
-    'listUsers',
-    { query: { realm: 'STAFF', status: 'ACTIVE', limit: 100 } },
-    { staleClass: 'reference', enabled: canList },
+  const asked = reportCode !== '';
+  const listing = useApiAllPages(
+    'listReportScheduleRecipients',
+    { query: { reportCode, ...(branchId === null ? {} : { branchId }), limit: 100 } },
+    { staleClass: 'reference', enabled: asked },
   );
   const me = auth.session?.principal ?? null;
-  const listed = uniqueById(users.data?.items ?? []).map((u) => ({
-    id: u.id,
-    displayName: u.displayName,
-  }));
   const people = new Map<string, string>();
   if (me !== null) people.set(me.id, me.displayName);
-  for (const person of [...chosen, ...listed]) people.set(person.id, person.displayName);
-  return { canList, users, meId: me?.id ?? null, people: [...people.entries()] };
+  for (const person of [...chosen, ...uniqueById(listing.data?.items ?? [])]) {
+    people.set(person.id, person.displayName);
+  }
+  return { asked, listing, meId: me?.id ?? null, people: [...people.entries()] };
 }
 
 function Recipients({
+  reportCode,
+  branchId,
   chosen,
   initial,
   onChange,
   error,
 }: {
+  reportCode: string;
+  branchId: string | null;
   chosen: string[];
   initial: readonly { id: string; displayName: string }[];
   onChange: (ids: string[]) => void;
   error: string | undefined;
 }) {
   const { t } = useTranslation(['reports', 'common']);
-  const { canList, users, meId, people } = usePeople(initial);
-  if (canList && users.isPending) return <Skeleton label={t('schedules.form.peopleLoading')} />;
+  const { asked, listing, meId, people } = usePeople(reportCode, branchId, initial);
+  if (asked && listing.isPending) return <Skeleton label={t('schedules.form.peopleLoading')} />;
   return (
     <FieldGroup
       label={t('schedules.form.recipients')}
-      hint={canList ? t('schedules.form.recipientsHint') : t('schedules.form.recipientsOnlyYou')}
+      hint={asked ? t('schedules.form.recipientsHint') : t('schedules.form.recipientsAfterReport')}
       required
       requiredLabel={t('common:field.required')}
-      error={error ?? (canList && users.isError ? t('schedules.form.peopleError') : undefined)}
+      error={error ?? (asked && listing.isError ? t('schedules.form.peopleError') : undefined)}
     >
       {people.map(([id, displayName]) => (
         <Checkbox
@@ -568,6 +580,8 @@ export function ReportScheduleNewScreen() {
                   </RadioGroup>
                 ) : null}
                 <Recipients
+                  reportCode={definition?.code ?? ''}
+                  branchId={branch === ALL ? null : branch}
                   chosen={recipients}
                   initial={[]}
                   onChange={setRecipients}
@@ -688,6 +702,8 @@ function EditForm({ schedule }: { schedule: Schedule }) {
           <MutationFailure error={shownFailure(update.error)} labels={failure} />
           <WhenFields {...when.fields} />
           <Recipients
+            reportCode={schedule.reportCode}
+            branchId={schedule.branchId}
             chosen={recipients}
             initial={schedule.recipients}
             onChange={setRecipients}
