@@ -15,4 +15,12 @@ void till.start();
  * every till route but the sale screen on demand (PERFORMANCE_BUDGET, "The till loads its sale screen and
  * nothing else").
  */
-void boot({ routes: posRoutes, namespaces: ENTRY_NAMESPACES.pos });
+void boot({
+  routes: posRoutes,
+  namespaces: ENTRY_NAMESPACES.pos,
+  // A till reloaded with no network starts from its own copy of the session, locked (ADR 0061).
+  deviceSession: {
+    keep: (session) => void till.keepSession(session),
+    restore: () => till.restoreSession(),
+  },
+});

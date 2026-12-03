@@ -373,6 +373,13 @@
     "UNSPECIFIED": "The address is not a real destination.",
     "MULTICAST": "The address is a multicast one.",
     "RESERVED": "The address is in a reserved range.",
-    "UNRESOLVED": "The address's name could not be found."
+    "UNRESOLVED": "The address's name could not be found.",
+    "REPORT_UNKNOWN": "That report does not exist, or is not open to you.",
+    "BULK_REPORT": "That report's file is a bulk export, which needs your authenticator code each time, so it cannot be scheduled.",
+    "CRON_UNSUPPORTED": "That time cannot be scheduled. Choose every day, one day a week, or one day of the month from the 1st to the 28th.",
+    "RECIPIENT_COUNT": "Choose between 1 and 20 people to send it to.",
+    "RECIPIENT_REPEATED": "The same person is chosen twice.",
+    "RECIPIENT_UNKNOWN": "One of the people chosen cannot be found.",
+    "RECIPIENT_NOT_PERMITTED": "One of the people chosen may not run or export this report, so they cannot be sent it."
   }
 }

@@ -85,6 +85,8 @@
     "allSent": "All sent",
     "waiting_one": "{{count}} to send",
     "waiting_other": "{{count}} to send",
+    "attention_one": "{{count}} record needs a manager",
+    "attention_other": "{{count}} records need a manager",
     "till": "{{register}}",
     "tillShift": "{{register}}, {{cashier}}'s shift",
     "signOutWaiting_one": "{{count}} record on this device is not sent yet. It stays here and is sent when someone signs in on this till.",
@@ -155,5 +157,12 @@
     "open": "Your account: {{name}}",
     "grant": "{{role}} at {{branch}}",
     "sessions": "Your signed-in devices"
+  },
+  "update": {
+    "title": "A new version of the console is ready",
+    "body": "It starts when you reload. Save anything you are typing first.",
+    "tillBody": "It starts when you reload. No sale is open, so nothing is lost.",
+    "afterSale": "Finish or hold the sale that is open, then reload to start it.",
+    "reload": "Reload to update"
   }
 }

@@ -572,4 +572,73 @@ describe('the till PIN (CR-032, as 2.17.0 carries it)', () => {
     expect(snapshot?.localAuth).toBeNull();
     expect(snapshot?.meta.locked).toBe(false);
   });
+
+  describe('a till reloaded with no network (ADR 0061)', () => {
+    const session = (principalId: string, refreshExpiresAt = '2026-11-17T06:00:00Z') =>
+      ({
+        sessionId: '019a7b00-0000-7000-8000-000000000001',
+        realm: 'STAFF',
+        principal: { id: principalId, displayName: 'Adwoa Darko' },
+        csrfToken: 'csrf',
+        accessExpiresAt: '2026-11-16T12:00:00Z',
+        refreshExpiresAt,
+        steppedUpAt: null,
+        mustChangePassword: false,
+        totpEnrolled: false,
+        grants: [],
+        permissions: ['pos.sale.create'],
+      }) as components['schemas']['SessionInfo'];
+
+    it('starts locked for the shift’s cashier from the kept session, and opens only on their PIN', async () => {
+      const h = harness();
+      await ready(h);
+      await h.till.keepSession(session(CASHIER));
+      expect(await h.till.restoreSession()).toMatchObject({ principal: { id: CASHIER } });
+      expect(h.till.getState().snapshot?.meta.locked).toBe(true);
+      expect((await h.till.unlock('903412')).kind).toBe('wrong');
+      expect((await h.till.unlock('4821')).kind).toBe('ok');
+    });
+
+    it('starts nothing for someone else’s session, a session past its end, or no shift', async () => {
+      const other = harness();
+      await ready(other);
+      await other.till.keepSession(session(SUPERVISOR));
+      expect(await other.till.restoreSession()).toBeNull();
+
+      const ended = harness();
+      await ready(ended);
+      await ended.till.keepSession(session(CASHIER, '2026-11-16T11:00:00Z'));
+      expect(await ended.till.restoreSession()).toBeNull();
+
+      const noShift = harness();
+      await noShift.till.start();
+      await noShift.till.keepSession(session(CASHIER));
+      expect(await noShift.till.restoreSession()).toBeNull();
+      expect(noShift.till.getState().snapshot?.meta.locked).toBe(false);
+    });
+
+    it('starts nothing for a cashier whose PIN is locked out or who has no PIN here', async () => {
+      const server = fakeServer({ maxWrongTries: 1 });
+      const h = harness(server);
+      await ready(h);
+      await h.till.keepSession(session(CASHIER));
+      await h.till.lock();
+      await h.till.unlock('0000');
+      await settled(h);
+      expect(h.till.pinLocked(CASHIER)).toBe(true);
+      expect(await h.till.restoreSession()).toBeNull();
+      await h.till.forgetPins();
+      await h.till.keepSession(session(CASHIER));
+      expect(await h.till.restoreSession()).toBeNull();
+    });
+
+    it('forgets the kept session at sign-out, with the PINs', async () => {
+      const h = harness();
+      await ready(h);
+      await h.till.keepSession(session(CASHIER));
+      await h.till.forgetPins();
+      expect(h.till.getState().snapshot?.meta.session).toBeNull();
+      expect(await h.till.restoreSession()).toBeNull();
+    });
+  });
 });

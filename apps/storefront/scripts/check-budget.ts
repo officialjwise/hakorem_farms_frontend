@@ -5,7 +5,8 @@
  *   pnpm budget:storefront
  *
  * It measures a route's whole first load of JavaScript (the owner, 2026-11-18, F10m): every file of the
- * route's page entry and of the root layout in `.next/app-build-manifest.json`, each counted once and
+ * route's page entry, of the root layout and of the root error boundary in `.next/app-build-manifest.json`,
+ * each counted once and
  * gzipped, in kilobytes of 1,000 bytes. That is the page `next build` reports (the 103 kB every page shares
  * included) and the layout's own client chunks beside it, which `next build` leaves out of its figure and
  * F10l's budget did too. The page's share is printed beside the whole.
@@ -18,7 +19,8 @@
  *   F10m's first build; the header's basket button and search box in plain classes, without `Button` and
  *   `Input`, took them to 112,145;
  * - the receipt by its link, 120 kB, the listing pages' limit (CR-033): it is read on the server and has
- *   no island, so it loads what the layout loads and the error state's retry.
+ *   no island, so it loads what the layout loads and the error state's retry;
+ * - an order's tracking link, 120 kB, the receipt's limit (F13): read on the server the same way.
  *
  * Every other route is reported, not budgeted.
  */
@@ -37,17 +39,20 @@ interface RouteBudget {
 const QUOTE_PAGES = 170_000;
 const LISTING_PAGES = 120_000;
 const RECEIPT_PAGE = 120_000;
+const TRACKING_PAGE = 120_000;
 const listing = { ceiling: LISTING_PAGES };
 
 const ROUTES: RouteBudget[] = [
   { route: '/quote', entry: '/quote/page', ceiling: QUOTE_PAGES },
   { route: '/q/[token]', entry: '/q/[token]/page', ceiling: QUOTE_PAGES },
   { route: '/r/[token]', entry: '/r/[token]/page', ceiling: RECEIPT_PAGE },
+  { route: '/track/[token]', entry: '/track/[token]/page', ceiling: TRACKING_PAGE },
   { route: '/', entry: '/page', ...listing },
   { route: '/c/[slug]', entry: '/c/[slug]/page', ...listing },
   { route: '/search', entry: '/search/page', ...listing },
   { route: '/p/[slug]', entry: '/p/[slug]/page', ceiling: null },
   { route: '/checkout', entry: '/checkout/page', ceiling: null },
+  { route: '/checkout/return', entry: '/checkout/return/page', ceiling: null },
 ];
 
 const next = join(import.meta.dirname, '..', '.next');
@@ -79,11 +84,16 @@ function scripts(entry: string): string[] {
 
 const kb = (bytes: number) => (bytes / 1000).toFixed(1);
 const total = (files: Iterable<string>) => [...files].reduce((sum, file) => sum + size(file), 0);
-/** The page's files and the root layout's, each once: what the browser loads for the route. */
+/**
+ * The page's files, the root layout's and the root error boundary's, each once: what the browser loads for
+ * the route. The boundary loads with every page; until F13 it went uncounted, and its `ErrorState` brought
+ * tailwind-merge to every page unseen (Lighthouse found it).
+ */
 const firstLoad = (entry: string) =>
   new Set([
     ...scripts(entry),
     ...(manifest.pages['/layout'] ?? []).filter((f) => f.endsWith('.js')),
+    ...(manifest.pages['/error'] ?? []).filter((f) => f.endsWith('.js')),
   ]);
 
 const over: string[] = [];

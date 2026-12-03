@@ -1,14 +1,15 @@
-import { CloudUpload, LockKeyhole, LogOut } from 'lucide-react';
+import { CloudUpload, LockKeyhole, LogOut, TriangleAlert } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router';
 import { Alert, Button, Dialog, DialogActions, StatusBadge } from '@hakorem/ui';
 import { useAuth } from '../auth/AuthProvider';
-import { pendingCount } from '../pos/offline/sync';
+import { needsAttention, pendingCount } from '../pos/offline/sync';
 import { getTill, hasTill, useTill } from '../pos/offline/till';
 import { LazySetTillPin, LazyTillLocked } from '../pos/parts';
 import { preloadTillScreens } from '../pos/routes';
 import { OfflineBanner, OfflineIndicator } from './OfflineIndicator';
+import { UpdateNotice } from './UpdateNotice';
 
 /**
  * The POS frame: full screen, no sidebar, large touch targets. Items are found by tapping and searching on
@@ -26,6 +27,8 @@ export function PosShell() {
   const locked = till.snapshot?.meta.locked === true && hasTill();
   const refused = till.snapshot?.localAuth?.refused ?? [];
   const waiting = till.snapshot === null ? 0 : pendingCount(till.snapshot);
+  // A stock conflict or a refusal stays in front of the cashier until a manager deals with it (F13).
+  const attention = till.snapshot?.entries.filter(needsAttention).length ?? 0;
   const device = till.snapshot?.device ?? null;
   const shift = till.snapshot?.shift ?? null;
   const canLock = till.snapshot !== null && hasTill() && getTill().canLock();
@@ -70,7 +73,7 @@ export function PosShell() {
       <header className="flex flex-wrap items-center gap-3 border-b border-border bg-surface px-4 py-3">
         <h1 className="text-xl font-semibold">{t('pos.title')}</h1>
         <OfflineIndicator />
-        <Link to="/pos/queue" data-slot="queue-count" className="rounded-md">
+        <Link to="/pos/queue" data-slot="queue-count" className="flex flex-wrap gap-2 rounded-md">
           {waiting === 0 ? (
             <StatusBadge tone="good" icon={CloudUpload} label={t('pos.allSent')} />
           ) : (
@@ -80,6 +83,13 @@ export function PosShell() {
               label={t('pos.waiting', { count: waiting })}
             />
           )}
+          {attention > 0 ? (
+            <StatusBadge
+              tone="critical"
+              icon={TriangleAlert}
+              label={t('pos.attention', { count: attention })}
+            />
+          ) : null}
         </Link>
         {device !== null ? (
           <p className="text-sm text-fg-muted" data-slot="till-name">
@@ -174,6 +184,9 @@ export function PosShell() {
           ))}
       </nav>
       <OfflineBanner />
+      <div className="px-4 pt-3 empty:hidden">
+        <UpdateNotice till />
+      </div>
       {/* Kept mounted while locked, so a sale under way is as it was when the till opens again. */}
       <main id="main" hidden={locked} className="min-w-0 flex-1 p-4">
         <Outlet />

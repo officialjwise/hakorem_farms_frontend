@@ -27,6 +27,9 @@ export default defineConfig({
     ...devices['Desktop Chrome'],
     viewport: { width: 360, height: 740 },
     trace: 'retain-on-failure',
+    // The console's worker has a fetch handler (ADR 0061). It never takes an API request, but specs that
+    // are not about it run without it, so nothing but the network answers them. The PWA specs allow it.
+    serviceWorkers: 'block',
   },
   projects: [
     {

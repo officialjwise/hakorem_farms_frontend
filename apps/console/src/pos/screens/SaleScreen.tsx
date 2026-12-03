@@ -7,7 +7,7 @@ import {
   Trash2,
   TriangleAlert,
 } from 'lucide-react';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import {
@@ -39,6 +39,7 @@ import {
   unpricedReason,
 } from '../sale/catalogue';
 import { ChooseDialog, type Choice } from '../sale/ChooseDialog';
+import { holdUpdate } from '../../app/update';
 import { HeldSales } from '../sale/HeldSales';
 import { LineDialog, lineProblem } from '../sale/LineDialog';
 import { PayDialog } from '../sale/PayDialog';
@@ -191,11 +192,25 @@ function Selling({
 }) {
   const { t } = useTranslation('pos');
   const [lines, setLines] = useState<CartLine[]>([]);
+  // A new version waits while a sale is open, so an update never loses a cart (ADR 0061).
+  const open = lines.length > 0;
+  useEffect(() => (open ? holdUpdate() : undefined), [open]);
   const [notice, setNotice] = useState<Notice>(null);
   const [choice, setChoice] = useState<Choice | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
   const [paying, setPaying] = useState(false);
   const [done, setDone] = useState<string | null>(null);
+  // "Next sale" leaves the done screen, and its button with it: the focus comes back to the top of a new
+  // sale, not to the page, so a keyboard or a screen reader keeps its place. The heading, not the search,
+  // so a touch till does not open its keyboard over the tiles.
+  const findHeading = useRef<HTMLHeadingElement>(null);
+  const nextSale = useRef(false);
+  useEffect(() => {
+    if (nextSale.current && done === null) {
+      nextSale.current = false;
+      findHeading.current?.focus();
+    }
+  }, [done]);
   const [query, setQuery] = useState('');
   const shift = snapshot.shift;
 
@@ -277,7 +292,15 @@ function Selling({
     snapshot.entries.find((e): e is SaleEntry => e.kind === 'SALE' && e.id === done) ?? null;
 
   if (completed !== null) {
-    return <SaleDone entry={completed} onNext={() => setDone(null)} />;
+    return (
+      <SaleDone
+        entry={completed}
+        onNext={() => {
+          nextSale.current = true;
+          setDone(null);
+        }}
+      />
+    );
   }
 
   return (
@@ -294,7 +317,7 @@ function Selling({
           </Alert>
         ) : null}
         <section aria-labelledby="find-title" className="grid gap-3">
-          <h2 id="find-title" className="text-lg font-semibold">
+          <h2 id="find-title" ref={findHeading} tabIndex={-1} className="text-lg font-semibold">
             {t('sale.find.title')}
           </h2>
           <Field label={t('sale.find.search')} hint={t('sale.find.searchHint')}>

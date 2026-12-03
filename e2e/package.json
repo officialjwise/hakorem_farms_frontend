@@ -7,7 +7,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "playwright test --grep-invert @quarantine",
     "test:quarantine": "playwright test --grep @quarantine",
-    "screenshots": "playwright test --config playwright.screenshots.config.ts"
+    "screenshots": "playwright test --config playwright.screenshots.config.ts --grep '@screenshots F13'"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.0",

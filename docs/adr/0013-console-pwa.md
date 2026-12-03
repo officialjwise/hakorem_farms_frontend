@@ -1,6 +1,6 @@
 # 0013. The console is an installable PWA with a manifest from the tokens and a service worker that caches nothing yet
 
-- Status: accepted
+- Status: accepted; its worker superseded by ADR 0061 (F13)
 - Date: 2026-11-14
 - Session: F1
 

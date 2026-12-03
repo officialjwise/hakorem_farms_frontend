@@ -98,8 +98,14 @@ export function cardPhoto(image: S['ImageSet'] | null): PhotoSet | null {
   return { alt: image.alt, variants: variants.length > 0 ? variants : image.variants };
 }
 
-/** The `sizes` of a photograph in the product grid: two across on a phone, three, then four. */
-export const GRID_PHOTO_SIZES = '(min-width: 64rem) 16rem, (min-width: 40rem) 33vw, 50vw';
+/**
+ * The `sizes` of a photograph in the product grid, as wide as its column really is: two across on a phone,
+ * three, then four, inside the page's 1rem padding and between the grid's gaps (0.75rem, then 1rem), up to
+ * the page's 72rem. At 360 px a card is 158 px wide, so a phone at twice the density takes the 320 px
+ * `thumb`, not the 640 px `card` that "half the screen" asked for (F13: 9 KB a photograph, not 32 KB).
+ */
+export const GRID_PHOTO_SIZES =
+  '(min-width: 72rem) 16.75rem, (min-width: 64rem) calc(25vw - 1.25rem), (min-width: 40rem) calc(33.33vw - 1.34rem), calc(50vw - 1.375rem)';
 
 /** The listing's page size: two rows of four at 1280 px, four rows of two on a phone. */
 export const PAGE_SIZE = 12;

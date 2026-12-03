@@ -25,14 +25,11 @@ Lighthouse's `simulate` throttling at **300 ms round trip, 700 Kbps down, 4x CPU
 
 ### How it is run (F13)
 
-F13 adds the `pnpm lighthouse` script and installs `@lhci/cli`. It runs:
+`pnpm lighthouse` (ADR 0062) runs `lighthouse/run.ts`: it starts Prism, the shop's API and `next start` as the e2e run does (reusing any already up), turns `budget.json` into assertions on `lighthouserc.json`, and runs `lhci autorun` on `/`, `/c/meat` and `/p/goat-meat-15-kg-pack`, three runs each. Build the shop first: `HK_API_BASE_URL=http://127.0.0.1:4011 pnpm build:storefront`. `--base <url>` measures staging with nothing started (part two).
 
-```bash
-lhci autorun --config=lighthouse/lighthouserc.json --collect.url=<storefront listing page>
-```
-
-- `lighthouse/budget.json` is Lighthouse's budget format, read through `assert.budgetsFile`.
-- A URL is passed at run time, because the storefront does not exist yet and no URL is invented here.
+- Fails: accessibility below 100, the largest paint over 2,500 ms, a page over 300 KB in total.
+- Warns: the per-kind sizes in `budget.json`, F0's provisional numbers (A-F0-06), until the owner sets them.
+- Lighthouse CI refuses a budgets file beside assertions, so `budget.json` is not passed to it as one; it stays the one place its numbers live, read by the runner and by `budgets.test.ts`.
 
 ### What costs bytes in `packages/ui` today
 
@@ -128,6 +125,23 @@ The owner's decision (2026-11-18, on F10l): **the 120 kB limit covers the whole 
 
 - **The accept and decline confirmations load when the customer starts to answer** (`components/quote/QuoteConfirm.tsx`, through `next/dynamic` from `QuoteAnswer`): on the first focus on the name or an answer button, or on the tap itself. They were Radix Dialog with its focus trap and layers (about 12 kB) and `Textarea`, in the page's first load for every customer who only reads the quote. 14.4 kB: the whole first load is 158,952 B, the page 155.3 kB.
 - What did not change: the confirmation repeats the quote, its version, the API's total and the name; a refusal stays on the page in words; Radix returns focus to the button that opened the dialog.
+
+### Measured in F13 with Lighthouse (2026-12-02)
+
+The production build against the mock, simulated 3G (300 ms, 700 Kbps, 4x CPU), 360 px at twice the density, median of three. Bytes are transfer as Lighthouse counts them (KB of 1,024).
+
+| Page                      | Largest paint | Script   | Page, without photographs | Accessibility |
+| ------------------------- | ------------- | -------- | ------------------------- | ------------- |
+| `/`                       | 1,596 ms      | 116.9 KB | 173.7 KB                  | 100           |
+| `/c/meat`                 | 1,592 ms      | 116.9 KB | 169.6 KB                  | 100           |
+| `/p/goat-meat-15-kg-pack` | 1,522 ms      | 157.0 KB | 198.4 KB                  | 100           |
+
+What the first run found, and what was cut or fixed:
+
+- **The listing asked for each card's 640 px photograph** (31.9 KB declared) where its 320 px one (9.2 KB) fills the card: the grid's `sizes` said "half the screen" for a card that is 158 px wide at 360 px. Ten cards were about 319 KB of photographs, the page about 500 KB. `GRID_PHOTO_SIZES` now gives each column's real width; with ten thumbs the listing is about 262 KB. `storefront.spec.ts` asserts a phone at twice the density asks only for thumbs. The photographs come from `media.hakoremfarms.com`, which a local run cannot reach, so their bytes are from the API's declared sizes until staging.
+- **The root error boundary was in every page's first load and not counted.** It drew `ErrorState` and `Button`, which brought `cn` and tailwind-merge (10.2 kB) with them: script was 128.7 KB on the listing. It now draws the same markup in plain classes (`PlainErrorState`, its markup tested equal to `ErrorState`'s), and `pnpm budget:storefront` counts the boundary: the listing pages' whole first load is 116.2 kB of 120.
+- **Accessibility was 98 on the listing:** the cards' names are level-three headings under the page's level-one. The results now carry a level-two heading for screen readers.
+- The product page's script, 157 KB, warns against the provisional 120 KB. It is not budgeted (the owner's limits cover the listing, quote, receipt and tracking pages); its extra 40 KB is the basket's data layer and the add-to-basket island.
 
 ## Console
 

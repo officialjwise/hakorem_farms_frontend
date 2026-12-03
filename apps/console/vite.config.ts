@@ -8,6 +8,7 @@ import { ENTRY_DOCUMENT, entryFor } from './src/app/entries.ts';
 import { INVESTOR_DOCUMENT } from './src/investor/entry.ts';
 import { assertShopUrlSet } from './src/lib/shopAddress.ts';
 import { assertSwitchesAllowed } from './src/requested/switch.ts';
+import { serviceWorkerPlugin } from './vite.serviceWorker.ts';
 import { buildDefines, mockProxy, STAFF_COOKIE } from './vite.shared.ts';
 
 /** The console's hosts hold the staff cookie only (ADR 0058): the portal is its own build and host. */
@@ -52,7 +53,12 @@ export default defineConfig(({ mode, isPreview }) => {
     assertShopUrlSet(env['HK_SHOP_URL'], env['HK_API_BASE_URL']);
   }
   return {
-    plugins: [react(), tailwindcss(), entryDocuments],
+    plugins: [
+      react(),
+      tailwindcss(),
+      entryDocuments,
+      serviceWorkerPlugin(env['HK_API_BASE_URL'] ?? '/'),
+    ],
     // HK_REQUESTED_CONTRACT names the contract requests this build is built against (ADR 0046): the
     // end-to-end build's fake server answers them; a build for a real API leaves it unset.
     define: buildDefines(env, mode),

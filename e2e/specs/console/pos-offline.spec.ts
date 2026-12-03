@@ -209,13 +209,20 @@ test('a cashier finds items offline by search, and an animal that is not sellabl
   await expectNoHorizontalScroll(page);
 });
 
-test('fifty sales with the network off land exactly once each when it returns (SHARED_BRIEF scenario 6)', async ({
+test('fifty sales with the network off land exactly once each when it returns, and a stock conflict waits for a person (SHARED_BRIEF scenario 6, F13)', async ({
   page,
   context,
   api,
 }) => {
   test.slow();
-  const server = installTillServer(api, serverTotal);
+  // The server records sale 17 below zero stock (OFFLINE_SYNC 7): applied, never refused, and for a person.
+  const CONFLICT = 17;
+  const server = installTillServer(api, serverTotal, {
+    exceptions: (sale) =>
+      sale.deviceCounter === CONFLICT
+        ? [{ kind: 'NEGATIVE_STOCK', summary: 'Tomatoes, crate went below zero at the shop.' }]
+        : [],
+  });
   await openTillShift(page);
   await api.setNetwork(context, false);
   for (let n = 1; n <= 50; n += 1) {
@@ -245,4 +252,17 @@ test('fifty sales with the network off land exactly once each when it returns (S
   expect(sent.every((sale) => sale.payloadHash === expectedHash(sale))).toBe(true);
   expect(server.applied.size).toBe(50);
   expect(new Set(server.applied.values()).size).toBe(50);
+
+  // The conflict did not resolve itself quietly: the header says so on the sale screen, and the queue
+  // names the sale and the server's words until a manager deals with it.
+  const header = page.locator('[data-slot="queue-count"]');
+  await expect(header).toContainText('1 record needs a manager');
+  await header.click();
+  await expect(page.getByText('1 record needs a manager')).toBeVisible();
+  await expect(page.getByText('Tomatoes, crate went below zero at the shop.')).toBeVisible();
+  await expect(
+    page.getByText(`P-T1-312-${String(CONFLICT).padStart(4, '0')}`).first(),
+  ).toBeVisible();
+  await expectNoAxeViolations(page);
+  await expectNoHorizontalScroll(page);
 });

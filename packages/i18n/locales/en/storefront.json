@@ -10,7 +10,9 @@
     "quoteRequestTitle": "Ask for a quote",
     "quoteRequestDescription": "Buying eggs by the crate, live animals or meat in bulk? Tell HaKorem Farms what you need and we will send you a priced quote.",
     "quoteTitle": "Your quote",
-    "receiptTitle": "Your receipt"
+    "receiptTitle": "Your receipt",
+    "trackTitle": "Your order",
+    "cardReturnTitle": "Your card payment"
   },
   "header": {
     "home": "HaKorem Farms, home",
@@ -50,6 +52,7 @@
     "count_one": "{{count}} product",
     "count_other": "{{count}} products",
     "countMore": "Showing {{count}}, more below",
+    "resultsHeading": "Products",
     "subcategories": "In this category",
     "filters": "Filter and sort",
     "availability": "Availability",
@@ -396,7 +399,8 @@
         "title": "Your order is placed, but the card page did not open",
         "body": "You have not paid yet. Open the card page to pay: it is the same order, so you cannot be charged twice.",
         "open": "Open the card page",
-        "opening": "Opening the card page"
+        "opening": "Opening the card page",
+        "orderNo": "Your order number is {{orderNo}}. Keep it for any question about your order."
       }
     },
     "done": {
@@ -418,6 +422,34 @@
         "title": "We did not open the card page",
         "body": "The card page we were given is not our card provider's, so we did not go to it. Do not pay on any other page. Check your payment below, or call us with your order number {{orderNo}}."
       }
+    },
+    "return": {
+      "title": "Your card payment",
+      "loading": "Checking your card payment",
+      "paid": {
+        "title": "Card payment received",
+        "body": "Thank you. Your order {{orderNo}} is paid and confirmed. We will be in touch before it is sent."
+      },
+      "waiting": {
+        "title": "We have not received your card payment yet",
+        "body": "Paystack can take a minute to tell us. Check again in a moment. If your card was declined, go back to the card page and try again: your order {{orderNo}} waits for payment until the time it was held for, and you cannot be charged twice."
+      },
+      "cancelled": {
+        "title": "This order was cancelled",
+        "body": "Order {{orderNo}} was not paid in time, so it was cancelled and your items were released. If money left your account, call us with the order number and we will refund it."
+      },
+      "check": "Check my payment again",
+      "checking": "Checking your payment",
+      "unknown": {
+        "title": "We cannot tell which order this was on this phone",
+        "body": "Paystack sent you back without your order, which is normal on another phone or browser, or in a private window. Open the link in the text message we sent when you ordered to see whether it is paid."
+      },
+      "notFound": {
+        "title": "We cannot find this order",
+        "body": "The order may be more than thirty days old. Open the link in the text message we sent when you ordered, or call us with your order number {{orderNo}}."
+      },
+      "error": "We could not check your payment just now",
+      "continue": "Back to the shop"
     }
   },
   "refusals": {
@@ -666,5 +698,40 @@
     "whatsapp": "WhatsApp {{phone}}",
     "whatsappLabel": "WhatsApp {{phone}}, opens WhatsApp",
     "errorTitle": "The receipt could not be loaded"
+  },
+  "track": {
+    "title": "Order {{orderNo}}",
+    "placedAt": "Placed {{when}} (Accra time)",
+    "progress": "Progress",
+    "stepDone": "Done",
+    "stepNotYet": "Not yet",
+    "stepAt": "{{when}}",
+    "delivery": "Delivery",
+    "collection": "Collection from the farm",
+    "slot": "{{date}}, between {{from}} and {{to}}",
+    "driver": "Your driver is {{name}}.",
+    "eta": "About {{minutes}} minutes away.",
+    "deliveryStatus": {
+      "SCHEDULED": "Booked",
+      "ASSIGNED": "A driver is assigned",
+      "OUT_FOR_DELIVERY": "On the way",
+      "DELIVERED": "Delivered",
+      "FAILED": "Not delivered",
+      "RETURNED": "Returned to the farm",
+      "CANCELLED": "Cancelled",
+      "WRITTEN_OFF": "Not delivered"
+    },
+    "lines": "What you ordered",
+    "lineWeight": "weighed",
+    "money": "Payment",
+    "estimated": "Estimated total",
+    "final": "Final total, by weight",
+    "finalNotYet": "Final total",
+    "finalPending": "Known once your order is weighed",
+    "paid": "Paid",
+    "notFoundTitle": "We cannot find this order",
+    "notFoundBody": "The link may be mistyped, or more than thirty days old. Check that you opened the whole link, exactly as it came in the text message.",
+    "errorTitle": "We could not load your order",
+    "contact": "Ask the shop"
   }
 }

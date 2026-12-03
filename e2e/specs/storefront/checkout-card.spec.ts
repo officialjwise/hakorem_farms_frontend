@@ -2,6 +2,7 @@ import type { BrowserContext, Page, Route } from '@playwright/test';
 import { expect, test } from '../../support/test';
 import { expectNoAxeViolations, expectNoHorizontalScroll } from '../../support/helpers';
 import { EXAMPLE_CART, fillDetails, refusePhotos, throttle3G, withCart } from '../../support/shop';
+import { TRACKING_TOKEN } from '../../support/shopRoutes';
 
 /**
  * Paying by card at the shop's checkout (contract 2.30.0, `placeOrder`). The order is placed and the API
@@ -19,6 +20,9 @@ const PLACE = '**/shop/checkouts/*/place';
 const CARD_PAGE = 'https://checkout.paystack.com/0peioxfhpn2f4h1';
 const WRONG_PAGE = 'https://checkout.paystack.com.evil.example/0peioxfhpn2f4h1';
 const ORIGIN = 'http://localhost:3100';
+/** Prism's `placeOrder` example: the order placed and its tracking token, as the 503 names them too. */
+const ORDER_NO = 'SO-2026-DDW-004216';
+const TRACK = '**/shop/orders/track/*';
 
 type Placement = { key: string | undefined; body: unknown };
 
@@ -40,7 +44,8 @@ async function stayLocal(context: BrowserContext): Promise<void> {
 
 /**
  * Answers `placeOrder` and records each attempt's idempotency key and body. While `unavailable()` is true
- * the answer is the 503 with the order placed; after it, Prism's 201 with a card payment on `redirectUrl`.
+ * the answer is the 503 with the order placed, which names it in `details` (2.53.0, CR-065); after it,
+ * Prism's 201 with a card payment on `redirectUrl`.
  */
 async function answerPlacement(
   page: Page,
@@ -65,7 +70,15 @@ async function answerPlacement(
             code: 'PAYMENT_PROVIDER_UNAVAILABLE',
             message: 'The card page could not be opened. Try again with the same key.',
             correlationId: '019a7b42-6d3e-7f40-9b5c-0d1e2f3a4b5c',
-            details: [],
+            details: [
+              { field: null, code: 'ORDER_NO', message: 'The order you placed.', value: ORDER_NO },
+              {
+                field: null,
+                code: 'TRACKING_TOKEN',
+                message: 'Track the order you placed with this.',
+                value: TRACKING_TOKEN,
+              },
+            ],
           },
         }),
       });
@@ -181,6 +194,8 @@ test.describe('paying by card', () => {
       .filter({ hasText: 'Your order is placed, but the card page did not open' });
     await expect(notOpened).toBeVisible({ timeout: 60_000 });
     await expect(notOpened).toContainText('You have not paid yet.');
+    // The order the 503 placed, named (2.53.0, CR-065).
+    await expect(notOpened).toContainText(`Your order number is ${ORDER_NO}.`);
     // The refusal's reference, as the shop shows one: its last eight characters.
     await expect(notOpened).toContainText('quote this reference: 2f3a 4b5c');
     await expect(page.getByRole('button', { name: /^Pay GH₵/ })).toHaveCount(0);
@@ -263,6 +278,7 @@ test.describe('paying by card', () => {
     });
     await page.reload();
     await expect(notOpened).toBeVisible({ timeout: 60_000 });
+    await expect(notOpened).toContainText(`Your order number is ${ORDER_NO}.`);
     expect(page.url()).not.toContain(key);
     await expect(page.getByRole('button', { name: /^Pay GH₵/ })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Change these details' })).toBeDisabled();
@@ -303,5 +319,137 @@ test.describe('paying by card', () => {
     await expectNoHorizontalScroll(page);
     expect(new URL(page.url()).pathname).toBe('/checkout');
     expect(visited).toBe(false);
+  });
+});
+
+/**
+ * Back from the card provider's page (contract 2.53.0, CR-065): Paystack returns the browser to the shop's
+ * fixed `/checkout/return`, carrying only its own `reference` and `trxref`. The shop reads the order this
+ * tab kept with `trackOrder` and its tracking token, and says from the order's status whether the card was
+ * paid. The tracking read goes from the browser to the shop API (ADR 0054); Prism's example is an order on
+ * its way, so a test that needs one still waiting routes it here.
+ */
+test.describe('back from the card page', () => {
+  test('the order kept in this tab is read by its token: waiting in words, then paid on checking again', async ({
+    page,
+  }) => {
+    test.setTimeout(180_000);
+    await throttle3G(page);
+    await answerPlacement(page, CARD_PAGE);
+    const cardPage = await answerCardPage(page);
+    await reviewByCard(page);
+    await page.getByRole('button', { name: 'Pay GH₵450.00 by card' }).click();
+    await expect.poll(cardPage.asked, { timeout: 30_000 }).toEqual([CARD_PAGE]);
+    // Kept in this tab's session storage only: the order's number and its token, nothing else.
+    const kept = await page.evaluate(() => ({
+      session: window.sessionStorage.getItem('hk_card_order'),
+      local: Object.keys(window.localStorage),
+    }));
+    expect(JSON.parse(kept.session ?? 'null')).toEqual({
+      orderNo: ORDER_NO,
+      trackingToken: TRACKING_TOKEN,
+    });
+    expect(kept.local).not.toContain('hk_card_order');
+
+    // The payment has not cleared yet: the order is still PLACED.
+    let cleared = false;
+    const asked: string[] = [];
+    await page.route(TRACK, async (route) => {
+      if (route.request().method() === 'OPTIONS') return route.continue();
+      asked.push(new URL(route.request().url()).pathname);
+      const response = await route.fetch();
+      const tracking = (await response.json()) as Record<string, unknown>;
+      await route.fulfill({
+        response,
+        json: cleared ? tracking : { ...tracking, status: 'PLACED', paidPesewas: 0 },
+      });
+    });
+    await page.goto('/checkout/return?reference=T123456&trxref=T123456');
+    await expect(page.getByRole('heading', { level: 1, name: 'Your card payment' })).toBeVisible();
+    const waiting = page
+      .getByRole('status')
+      .filter({ hasText: 'We have not received your card payment yet' });
+    await expect(waiting).toBeVisible({ timeout: 60_000 });
+    await expect(waiting).toContainText(`your order ${ORDER_NO} waits for payment`);
+    await expect(page.getByRole('heading', { name: `Order ${ORDER_NO}` })).toBeVisible();
+    await expectNoAxeViolations(page);
+    await expectRoomForWiderText(page);
+
+    cleared = true;
+    await page.getByRole('button', { name: 'Check my payment again' }).click();
+    const paid = page.getByRole('status').filter({ hasText: 'Card payment received' });
+    await expect(paid).toBeVisible({ timeout: 60_000 });
+    await expect(paid).toContainText(`Your order ${ORDER_NO} is paid and confirmed.`);
+    // Only the order's token went to the API: never Paystack's reference.
+    expect(new Set(asked)).toEqual(new Set([`/shop/orders/track/${TRACKING_TOKEN}`]));
+    await expectNoAxeViolations(page);
+    await expectNoHorizontalScroll(page);
+  });
+
+  test('an order not paid in time reads as cancelled, in words', async ({ page }) => {
+    await page.addInitScript(
+      ([orderNo, trackingToken]) =>
+        window.sessionStorage.setItem('hk_card_order', JSON.stringify({ orderNo, trackingToken })),
+      [ORDER_NO, TRACKING_TOKEN],
+    );
+    await page.route(TRACK, async (route) => {
+      if (route.request().method() === 'OPTIONS') return route.continue();
+      const response = await route.fetch();
+      const tracking = (await response.json()) as Record<string, unknown>;
+      await route.fulfill({ response, json: { ...tracking, status: 'CANCELLED', paidPesewas: 0 } });
+    });
+    await page.goto('/checkout/return');
+    const cancelled = page.getByRole('alert').filter({ hasText: 'This order was cancelled' });
+    await expect(cancelled).toBeVisible({ timeout: 60_000 });
+    await expect(cancelled).toContainText(`Order ${ORDER_NO} was not paid in time`);
+    await expectNoAxeViolations(page);
+  });
+
+  test('a browser that kept nothing says to open the tracking link, and asks the API nothing', async ({
+    page,
+  }) => {
+    let tracked = false;
+    await page.route(TRACK, async (route) => {
+      tracked = true;
+      await route.abort();
+    });
+    await page.goto('/checkout/return?reference=T123456&trxref=T123456');
+    const unknown = page
+      .getByRole('status')
+      .filter({ hasText: 'We cannot tell which order this was on this phone' });
+    await expect(unknown).toBeVisible({ timeout: 30_000 });
+    await expect(unknown).toContainText('Open the link in the text message');
+    await expectNoAxeViolations(page);
+    await expectNoHorizontalScroll(page);
+    expect(tracked).toBe(false);
+  });
+});
+
+/** The tracking link the SMS sends (`<shop address>/track/<token>`, contract 2.41.0): read on the server. */
+test.describe('the tracking link', () => {
+  test('reads the order: its steps in words, the delivery and the money as the API states them', async ({
+    page,
+  }) => {
+    await throttle3G(page);
+    const response = await page.goto(`/track/${TRACKING_TOKEN}`);
+    expect(response?.headers()['x-robots-tag']).toBe('noindex, nofollow');
+    expect(response?.headers()['referrer-policy']).toBe('no-referrer');
+    await expect(page.getByRole('heading', { level: 1, name: `Order ${ORDER_NO}` })).toBeVisible();
+    const progress = page.getByRole('list').filter({ hasText: 'Order placed' });
+    await expect(progress.getByRole('listitem')).toHaveCount(5);
+    await expect(progress.getByRole('listitem').last()).toContainText('Not yet');
+    await expect(page.getByText('Your driver is Kwesi.')).toBeVisible();
+    await expect(page.getByText('About 25 minutes away.')).toBeVisible();
+    await expect(page.getByText('GH₵443.00')).toBeVisible();
+    await expectNoAxeViolations(page);
+    await expectNoHorizontalScroll(page);
+  });
+
+  test('a link without the API’s shape is not found, with no request', async ({ page }) => {
+    await page.goto('/track/not-a-token');
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'We cannot find this order' }),
+    ).toBeVisible();
+    await expectNoAxeViolations(page);
   });
 });

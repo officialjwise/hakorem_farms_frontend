@@ -16,7 +16,8 @@ const config: NextConfig = {
   poweredByHeader: false,
   // A quote's private link (/q/<token>): the token is the customer's acceptance key, so the page is never
   // indexed and the link is never sent on as a referrer to anything it opens (CR-047). A receipt's link
-  // (/r/<token>, CR-033) is a customer's receipt, kept the same way.
+  // (/r/<token>, CR-033) is a customer's receipt, and an order's tracking link (/track/<token>) and the card
+  // return (/checkout/return, CR-065) one customer's order, all kept the same way.
   async headers() {
     const privateLink = [
       { key: 'Referrer-Policy', value: 'no-referrer' },
@@ -25,6 +26,8 @@ const config: NextConfig = {
     return [
       { source: '/q/:token*', headers: privateLink },
       { source: '/r/:token*', headers: privateLink },
+      { source: '/track/:token*', headers: privateLink },
+      { source: '/checkout/return', headers: privateLink },
     ];
   },
   reactStrictMode: true,

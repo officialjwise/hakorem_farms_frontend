@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
-import { Button, ErrorState } from '@hakorem/ui';
+import { PlainErrorState } from '../components/PlainErrorState';
 
 /**
  * The route error boundary. It is a client component (Next requires that), so its words come from the
@@ -28,17 +28,16 @@ export default function GlobalError({
   useEffect(() => {
     console.error('[storefront] route error', error);
   }, [error]);
-  const action = <Button onClick={reset}>{WORDS.retry}</Button>;
-  return error.digest ? (
-    <ErrorState
+  // ErrorState's look in plain classes: this boundary loads with every page (F13, PlainErrorState).
+  return (
+    <PlainErrorState
       title={WORDS.title}
       description={WORDS.body}
-      reference={error.digest}
+      {...(error.digest ? { reference: error.digest } : {})}
       referenceLabel={WORDS.reference}
       referenceCopy={{ copy: WORDS.copy, copied: WORDS.copied, failed: WORDS.copyFailed }}
-      action={action}
+      retry={WORDS.retry}
+      onRetry={reset}
     />
-  ) : (
-    <ErrorState title={WORDS.title} description={WORDS.body} action={action} />
   );
 }

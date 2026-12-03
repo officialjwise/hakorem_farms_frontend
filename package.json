@@ -36,11 +36,13 @@
     "test:e2e:quarantine": "HK_API_BASE_URL=/mock HK_SHOP_URL=http://127.0.0.1:3100 pnpm build:console && HK_API_BASE_URL=/mock pnpm build:investor && HK_API_BASE_URL=http://127.0.0.1:4011 pnpm build:storefront && pnpm --filter @hakorem/e2e test:quarantine",
     "sync-contract": "./scripts/sync-contract.sh",
     "sync-contract:check": "./scripts/sync-contract.sh --check",
-    "sync-contract:github": "./scripts/sync-contract.sh --github"
+    "sync-contract:github": "./scripts/sync-contract.sh --github",
+    "lighthouse": "node lighthouse/run.ts"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
     "@hakorem/lint-tokens": "workspace:*",
+    "@lhci/cli": "0.16.1",
     "@stoplight/prism-cli": "5.16.0",
     "@types/node": "22.20.5",
     "eslint": "10.13.0",
